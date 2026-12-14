@@ -1,0 +1,29 @@
+{{define "bracket_live"}}
+<h1>{{.Name}} トーナメント表</h1>
+{{if eq .Phase "entry"}}
+  <p>まだ組み合わせ前です（エントリー {{len .Entrants}} 人）。</p>
+{{else}}
+  {{with .Champion}}<p class="huge">優勝 {{.}}</p>{{end}}
+  <h2>勝者側</h2>{{template "rounds" ($.Rounds (side "W"))}}
+  <h2>敗者側</h2>{{template "rounds" ($.Rounds (side "L"))}}
+  <h2>グランドファイナル</h2>{{template "rounds" ($.Rounds (side "GF"))}}
+{{end}}
+{{end}}
+
+{{define "rounds"}}
+<div class="bracket">
+{{range .}}
+  <div class="round">
+  {{range .}}
+    {{if not .Bye}}{{if ne .State "skipped"}}
+    <div class="bmatch {{.State}}">
+      <div class="bhead">#{{.Number}} {{.Label}}{{if .Setup}}・第 {{.Setup}} 台{{end}}</div>
+      <div class="bp {{if eq .Winner 0}}win{{end}}">{{template "player" index .Players 0}}<span>{{with .Result}}{{if not .Forfeit}}{{index .Score 0}}{{end}}{{end}}</span></div>
+      <div class="bp {{if eq .Winner 1}}win{{end}}">{{template "player" index .Players 1}}<span>{{with .Result}}{{if not .Forfeit}}{{index .Score 1}}{{end}}{{end}}</span></div>
+    </div>
+    {{end}}{{end}}
+  {{end}}
+  </div>
+{{end}}
+</div>
+{{end}}

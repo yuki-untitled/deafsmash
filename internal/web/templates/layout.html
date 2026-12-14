@@ -1,0 +1,22 @@
+{{define "head"}}<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.}}</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+{{end}}
+
+{{define "foot"}}
+</body>
+</html>
+{{end}}
+
+{{define "player"}}{{if gt .Seed 0}}{{.Name}}{{else if eq .Seed -1}}<span class="mute">（不戦）</span>{{else}}<span class="mute">未定</span>{{end}}{{end}}
+
+{{define "state"}}{{if eq . "called"}}<span class="badge called">呼び出し中</span>{{else if eq . "playing"}}<span class="badge playing">対戦中</span>{{else if eq . "queued"}}<span class="badge queued">台待ち</span>{{else if eq . "done"}}<span class="badge done">終了</span>{{else if eq . "waiting"}}<span class="badge waiting">相手待ち</span>{{end}}{{end}}
+
+{{define "score"}}{{with .Result}}{{if .Forfeit}}不戦勝{{else}}{{index .Score 0}} - {{index .Score 1}}{{end}}{{end}}{{end}}

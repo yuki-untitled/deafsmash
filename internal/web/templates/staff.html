@@ -1,0 +1,103 @@
+{{template "head" (print "運営 - " .Name)}}
+<main class="wide">
+  <header class="staff-head">
+    <h1>運営: {{.Name}}</h1>
+    <nav><a href="/screen" target="_blank">会場の画面</a> <a href="/bracket" target="_blank">トーナメント表</a>
+      <form method="post" action="/staff/logout" class="inline"><button class="link">ログアウト</button></form></nav>
+  </header>
+  {{with .Notice}}<p class="notice-box">{{.}}</p>{{end}}
+
+  {{if eq .Phase "entry"}}
+  <section class="panel">
+    <h2>準備</h2>
+    <form method="post" action="/staff/action" class="row">
+      <input type="hidden" name="op" value="settings">
+      <label>大会名 <input name="name" value="{{.Name}}" maxlength="40"></label>
+      <label>何本先取 <select name="best_of">
+        <option value="1" {{if eq .BestOf 1}}selected{{end}}>BO1</option>
+        <option value="3" {{if eq .BestOf 3}}selected{{end}}>BO3（2 本先取）</option>
+        <option value="5" {{if eq .BestOf 5}}selected{{end}}>BO5（3 本先取）</option></select></label>
+      <button>保存</button>
+    </form>
+    <p>エントリーの受付:
+      {{if .EntryOpen}}<b class="ok">受付中</b> <form method="post" action="/staff/action" class="inline"><input type="hidden" name="op" value="entry_close"><button>締め切る</button></form>
+      {{else}}<b class="warn">締め切り</b> <form method="post" action="/staff/action" class="inline"><input type="hidden" name="op" value="entry_open"><button>受付を再開</button></form>{{end}}
+      　エントリーの URL: <a href="/entry">/entry</a>（会場の画面に QR が出ます）</p>
+  </section>
+
+  <section class="panel">
+    <h2>エントリー（{{len .Entrants}} 人。上から順にシード）</h2>
+    <form method="post" action="/staff/action" class="row">
+      <input type="hidden" name="op" value="add_entrant">
+      <label>名前 <input name="name" required maxlength="20"></label>
+      <label>キャラ <input name="character" maxlength="30"></label>
+      <button>運営が足す</button>
+    </form>
+    <form method="post" action="/staff/action" class="inline"><input type="hidden" name="op" value="shuffle"><button>シードをシャッフル</button></form>
+    <ol class="entrants">
+    {{range .Entrants}}
+      <li>{{.Name}}{{with .Character}} <span class="mute">（{{.}}）</span>{{end}}
+        <form method="post" action="/staff/action" class="inline"><input type="hidden" name="op" value="move_up"><input type="hidden" name="id" value="{{.ID}}"><button class="small">↑</button></form>
+        <form method="post" action="/staff/action" class="inline"><input type="hidden" name="op" value="move_down"><input type="hidden" name="id" value="{{.ID}}"><button class="small">↓</button></form>
+        <form method="post" action="/staff/action" class="inline" onsubmit="return confirm('「{{.Name}}」を消しますか？')"><input type="hidden" name="op" value="remove_entrant"><input type="hidden" name="id" value="{{.ID}}"><button class="small danger">消す</button></form>
+      </li>
+    {{end}}
+    </ol>
+    <form method="post" action="/staff/action" class="row">
+      <input type="hidden" name="op" value="start">
+      <label><input type="checkbox" name="confirm" value="yes"> 今のシード順で組み合わせを作る（エントリーは締め切られます）</label>
+      <button class="big-button">大会を始める</button>
+    </form>
+  </section>
+  {{else}}
+  <section class="panel">
+    <h2>結果を入れる</h2>
+    <form method="get" action="" class="row" onsubmit="location.href='/staff/match/'+this.n.value; return false;">
+      <label>対戦カードの番号 # <input name="n" type="number" min="1" required class="num" inputmode="numeric"></label>
+      <button>開く</button>
+    </form>
+  </section>
+  <div data-live="/staff/live">{{template "staff_live" .}}</div>
+  {{end}}
+
+  <section class="panel">
+    <h2>お知らせ（会場の画面と参加者のページに出ます）</h2>
+    <form method="post" action="/staff/action" class="row">
+      <input type="hidden" name="op" value="announcement">
+      <input name="text" value="{{.Announcement}}" maxlength="200" class="grow" placeholder="例: 15:00 から 10 分休憩です">
+      <button>更新</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>台</h2>
+    <form method="post" action="/staff/action" class="row">
+      <input type="hidden" name="op" value="setup_count">
+      <label>台の数 <input name="count" type="number" min="1" max="50" value="{{len .Setups}}" class="num"></label>
+      <button>変える</button>
+    </form>
+    <table class="setups-admin">
+    {{range .SetupList}}
+      <tr><th>第 {{.ID}} 台</th><td>
+        <form method="post" action="/staff/action" class="row">
+          <input type="hidden" name="op" value="setup"><input type="hidden" name="id" value="{{.ID}}">
+          <label><input type="checkbox" name="enabled" {{if .Enabled}}checked{{end}}> 使える</label>
+          <input name="note" value="{{.Note}}" maxlength="40" placeholder="メモ（GC コンあり・不調の理由など）">
+          <button class="small">保存</button>
+        </form></td></tr>
+    {{end}}
+    </table>
+  </section>
+
+  {{if ne .Phase "entry"}}
+  <section class="panel danger-zone">
+    <h2>やり直し</h2>
+    <form method="post" action="/staff/action" class="row" onsubmit="return confirm('すべての結果が消えます。組み合わせ前に戻しますか？')">
+      <input type="hidden" name="op" value="reset">
+      <label><input type="checkbox" name="confirm" value="yes"> すべての結果を消して、組み合わせ前に戻す</label>
+      <button class="danger">戻す</button>
+    </form>
+  </section>
+  {{end}}
+</main>
+{{template "foot"}}

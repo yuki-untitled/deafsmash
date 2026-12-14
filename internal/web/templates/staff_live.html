@@ -1,0 +1,29 @@
+{{define "staff_live"}}
+{{$now := .Now}}
+{{if eq .Phase "finished"}}<section class="panel"><p class="huge">優勝 {{.Champion}}</p>
+  <ol class="places">{{range .Places}}<li><b>{{.Rank}} 位</b> {{.Name}}</li>{{end}}</ol></section>{{end}}
+<section class="panel">
+  <h2>呼び出し中・対戦中</h2>
+  <table class="list">
+    <tr><th>台</th><th>#</th><th>対戦</th><th>状態</th><th></th></tr>
+  {{range .Called}}
+    <tr class="{{.State}} {{if and (eq .State "called") (ge (minutes . $now) 10)}}late{{end}}">
+      <td>第 {{.Setup}} 台</td><td>#{{.Number}}</td>
+      <td>{{template "player" index .Players 0}} vs {{template "player" index .Players 1}}<br><small class="mute">{{.Label}}</small></td>
+      <td>{{template "state" .State}} {{minutes . $now}} 分{{if and (eq .State "called") (ge (minutes . $now) 10)}} <b class="warn">来ていない？</b>{{end}}</td>
+      <td class="actions">
+        {{if eq .State "called"}}<form method="post" action="/staff/action" class="inline"><input type="hidden" name="op" value="start_match"><input type="hidden" name="number" value="{{.Number}}"><button class="small">カードを渡した</button></form>
+        <form method="post" action="/staff/action" class="inline"><input type="hidden" name="op" value="recall"><input type="hidden" name="number" value="{{.Number}}"><button class="small">呼び直す</button></form>{{end}}
+        <a class="button small" href="/staff/match/{{.Number}}">結果</a>
+      </td>
+    </tr>
+  {{else}}<tr><td colspan="5" class="mute">なし</td></tr>{{end}}
+  </table>
+</section>
+<section class="panel">
+  <h2>台待ち（{{len .Queue}}）</h2>
+  <ul class="queue">{{range .Queue}}<li>#{{.Number}} {{template "player" index .Players 0}} vs {{template "player" index .Players 1}} <span class="mute">{{.Label}}</span> <a class="small" href="/staff/match/{{.Number}}">結果</a></li>{{else}}<li class="mute">なし</li>{{end}}</ul>
+  <h2>終わった試合</h2>
+  <ul class="recent">{{range .Recent}}<li><a href="/staff/match/{{.Number}}">#{{.Number}}</a> <b>{{template "player" index .Players .Winner}}</b> {{template "score" .}} {{template "player" index .Players (other .Winner)}} <span class="mute">{{.Label}}</span></li>{{end}}</ul>
+</section>
+{{end}}

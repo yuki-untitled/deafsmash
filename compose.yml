@@ -1,0 +1,14 @@
+name: deafsmash
+
+services:
+  deafsmash:
+    build: .
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      STAFF_PASSWORD: ${STAFF_PASSWORD:?運営のパスワードを .env の STAFF_PASSWORD に書く}
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data                # 大会のデータ（tournament.json）。先に mkdir -p data しておく
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:${HOST_PORT:-8096}:8080"
+    restart: unless-stopped

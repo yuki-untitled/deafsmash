@@ -1,0 +1,11 @@
+{{template "head" .Name}}
+<main class="narrow">
+  <h1>{{.Name}}</h1>
+  <ul class="menu">
+    {{if eq .Phase "entry"}}<li><a class="big-button" href="/entry">エントリーする</a></li>{{end}}
+    <li><a href="/screen">試合の状況（呼び出し・各台）</a></li>
+    <li><a href="/bracket">トーナメント表</a></li>
+    <li><a href="/staff" class="mute">運営</a></li>
+  </ul>
+</main>
+{{template "foot"}}

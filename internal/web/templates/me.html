@@ -1,0 +1,11 @@
+{{template "head" (print (index .Extra "Me").Name " - " .Name)}}
+<main class="narrow">
+  {{if index .Extra "New"}}
+  <div class="notice-box">
+    <p><b>エントリーしました！</b></p>
+    <p>このページを<b>ブックマーク</b>するか、<b>ホーム画面に追加</b>してください。自分の試合が呼ばれると、ここに大きく出ます。</p>
+  </div>
+  {{end}}
+  <div data-live="/p/{{(index .Extra "Me").Token}}/live">{{template "me_live" .}}</div>
+</main>
+{{template "foot"}}

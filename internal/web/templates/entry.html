@@ -1,0 +1,20 @@
+{{template "head" (print "エントリー - " .Name)}}
+<main class="narrow">
+  <h1>{{.Name}} にエントリー</h1>
+  {{if ne .Phase "entry"}}
+    <p class="warn">大会が始まったので、エントリーは締め切りました。</p>
+  {{else if not .EntryOpen}}
+    <p class="warn">エントリーの受付は締め切りました。運営に声をかけてください。</p>
+  {{else}}
+    {{if .Error}}<p class="warn">{{.Error}}</p>{{end}}
+    <form method="post" action="/entry" class="stack">
+      <label>名前（トーナメント表に出ます。{{20}} 文字まで）
+        <input name="name" required maxlength="20" value="{{index .Extra "Name"}}" autocomplete="nickname" autofocus></label>
+      <label>使うキャラ（任意）
+        <input name="character" maxlength="30" value="{{index .Extra "Character"}}"></label>
+      <button class="big-button">エントリーする</button>
+    </form>
+    <p class="note">エントリーすると、あなた専用のページが開きます。そのページで、自分の試合の呼び出しが分かります。</p>
+  {{end}}
+</main>
+{{template "foot"}}

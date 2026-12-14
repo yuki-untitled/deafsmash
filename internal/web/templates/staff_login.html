@@ -1,0 +1,15 @@
+{{template "head" "運営のログイン"}}
+<main class="narrow">
+  <h1>運営のログイン</h1>
+  {{if index .Extra "Disabled"}}
+    <p class="warn">運営のパスワード（STAFF_PASSWORD）が設定されていないので、運営の画面は使えません。</p>
+  {{else}}
+    {{if .Error}}<p class="warn">{{.Error}}</p>{{end}}
+    <form method="post" action="/staff/login" class="stack">
+      <input type="hidden" name="next" value="{{index .Extra "Next"}}">
+      <label>パスワード <input type="password" name="password" required autofocus autocomplete="current-password"></label>
+      <button>ログイン</button>
+    </form>
+  {{end}}
+</main>
+{{template "foot"}}

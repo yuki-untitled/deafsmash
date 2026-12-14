@@ -1,0 +1,46 @@
+{{template "head" "結果を入れる"}}
+{{$m := index .Extra "Match"}}
+<main class="narrow">
+  <p><a href="/staff">← 運営の画面</a></p>
+  <h1>#{{$m.Number}} {{$m.Label}}</h1>
+  <p class="vs-line">{{template "player" index $m.Players 0}} <small>vs</small> {{template "player" index $m.Players 1}} {{template "state" $m.State}}</p>
+  {{if .Error}}<p class="warn">{{.Error}}</p>{{end}}
+  {{if or (eq $m.State "waiting") (eq $m.State "skipped")}}
+    <p class="warn">この試合は、まだ 2 人が決まっていません。</p>
+  {{else}}
+  {{with $m.Result}}<p class="notice-box">入っている結果: {{template "score" $m}}（直すときは、下に入れ直してください）</p>{{end}}
+  <form method="post" action="/staff/match/{{$m.Number}}" class="stack">
+    <p class="note">対戦カードのとおりに、1 戦ずつ入れてください（BO{{.BestOf}}）。勝った人と本数は、自動で数えます。</p>
+    <datalist id="stages">{{range stages}}<option value="{{.}}">{{end}}</datalist>
+    <table class="games">
+      <tr><th>戦</th><th>ステージ</th><th>{{template "player" index $m.Players 0}}のキャラ</th><th>{{template "player" index $m.Players 1}}のキャラ</th><th>勝ち</th></tr>
+      {{range $g := seq .BestOf}}
+      <tr>
+        <td>{{add $g 1}}</td>
+        <td><input name="g{{$g}}_stage" list="stages" maxlength="20"></td>
+        <td><input name="g{{$g}}_char0" maxlength="20"></td>
+        <td><input name="g{{$g}}_char1" maxlength="20"></td>
+        <td class="choice">
+          <label><input type="radio" name="g{{$g}}_winner" value="0"> {{template "player" index $m.Players 0}}</label>
+          <label><input type="radio" name="g{{$g}}_winner" value="1"> {{template "player" index $m.Players 1}}</label>
+        </td>
+      </tr>
+      {{end}}
+    </table>
+    <details>
+      <summary>不戦勝（来なかった・棄権）</summary>
+      <label><input type="checkbox" name="forfeit"> 不戦勝にする</label>
+      <label><input type="radio" name="forfeit_winner" value="0"> {{template "player" index $m.Players 0}} の勝ち</label>
+      <label><input type="radio" name="forfeit_winner" value="1"> {{template "player" index $m.Players 1}} の勝ち</label>
+    </details>
+    <button class="big-button">結果を記録する</button>
+  </form>
+  {{if $m.Result}}
+  <form method="post" action="/staff/action" onsubmit="return confirm('結果を取り消しますか？')">
+    <input type="hidden" name="op" value="clear_result"><input type="hidden" name="number" value="{{$m.Number}}">
+    <button class="danger">結果を取り消す</button>
+  </form>
+  {{end}}
+  {{end}}
+</main>
+{{template "foot"}}

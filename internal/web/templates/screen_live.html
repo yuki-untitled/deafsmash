@@ -1,0 +1,57 @@
+{{define "screen_live"}}
+<header class="screen-head">
+  <h1>{{.Name}}</h1>
+  <span class="clock">{{.Now.Format "15:04"}}</span>
+</header>
+{{with .Announcement}}<div class="announce big">📢 {{.}}</div>{{end}}
+{{if eq .Phase "entry"}}
+  <section class="entry-call">
+    <img src="/qr.png?path=/entry" alt="エントリーの QR コード" class="qr">
+    <div>
+      <p class="huge">エントリー受付中</p>
+      <p>QR コードを読んで、名前を入れてください</p>
+      <p class="mute">今のエントリー: {{len .Entrants}} 人</p>
+    </div>
+  </section>
+{{else if eq .Phase "finished"}}
+  <section class="podium">
+    <p class="huge">優勝 {{.Champion}}</p>
+    <ol class="places">{{range .Places}}{{if le .Rank 4}}<li><b>{{.Rank}} 位</b> {{.Name}}</li>{{end}}{{end}}</ol>
+  </section>
+{{else}}
+<div class="screen-grid">
+  <section>
+    <h2>呼び出し中</h2>
+    {{$now := .Now}}
+    {{range .Called}}{{if eq .State "called"}}
+      <div class="call-row {{if lt (minutes . $now) 2}}fresh{{end}}">
+        <span class="setup-no">第 {{.Setup}} 台</span>
+        <span class="vs">{{template "player" index .Players 0}} <small>vs</small> {{template "player" index .Players 1}}</span>
+        <span class="meta">#{{.Number}} {{.Label}}・{{minutes . $now}} 分前</span>
+      </div>
+    {{end}}{{else}}<p class="mute">今は呼び出していません</p>{{end}}
+    <h2>次に呼ぶ試合</h2>
+    <ol class="queue">
+    {{range $i, $m := .Queue}}{{if lt $i 6}}<li>#{{$m.Number}} {{template "player" index $m.Players 0}} vs {{template "player" index $m.Players 1}} <span class="mute">{{$m.Label}}</span></li>{{end}}{{else}}<li class="mute">なし</li>{{end}}
+    </ol>
+  </section>
+  <section>
+    <h2>各台</h2>
+    <table class="setups">
+    {{range .SetupList}}
+      <tr class="{{if not .Enabled}}off{{else if .Match}}{{.Match.State}}{{else}}free{{end}}">
+        <th>第 {{.ID}} 台</th>
+        {{if not .Enabled}}<td colspan="2">使えません{{with .Note}}（{{.}}）{{end}}</td>
+        {{else if .Match}}<td>{{template "player" index .Match.Players 0}} vs {{template "player" index .Match.Players 1}}</td><td>{{template "state" .Match.State}} {{minutes .Match $now}} 分</td>
+        {{else}}<td colspan="2">空き</td>{{end}}
+      </tr>
+    {{end}}
+    </table>
+    <h2>最近の結果</h2>
+    <ul class="recent">
+    {{range $i, $m := .Recent}}{{if lt $i 5}}<li>#{{$m.Number}} <b>{{template "player" index $m.Players $m.Winner}}</b> {{template "score" $m}} {{template "player" index $m.Players (other $m.Winner)}}</li>{{end}}{{end}}
+    </ul>
+  </section>
+</div>
+{{end}}
+{{end}}

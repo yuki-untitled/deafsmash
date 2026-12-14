@@ -1,0 +1,35 @@
+{{define "me_live"}}
+{{$me := index .Extra "Me"}}
+<h1>{{$me.Name}}{{if $me.Character}} <span class="mute">（{{$me.Character}}）</span>{{end}}</h1>
+{{if eq .Phase "entry"}}
+  <p class="status-box">エントリー済みです。大会が始まるまで、お待ちください。</p>
+  <p class="mute">今のエントリー: {{len .Entrants}} 人</p>
+{{else}}
+  {{with index .Extra "Place"}}<p class="status-box done">結果: <b>{{.}} 位</b>　おつかれさまでした！</p>{{end}}
+  {{with index .Extra "Next"}}
+    {{if eq .State "called"}}
+      <div class="call-box" data-called="{{.Number}}">
+        <div class="call-title">呼び出し中</div>
+        <div class="call-setup">第 {{.Setup}} 台</div>
+        <div>#{{.Number}} {{.Label}}</div>
+        <div class="call-vs">{{template "player" index .Players 0}} vs {{template "player" index .Players 1}}</div>
+        <div>台に来て、運営から対戦カードを受け取ってください</div>
+      </div>
+    {{else if eq .State "playing"}}
+      <div class="status-box playing">対戦中: 第 {{.Setup}} 台　#{{.Number}} {{template "player" index .Players 0}} vs {{template "player" index .Players 1}}</div>
+    {{else}}
+      <div class="status-box">次の試合: #{{.Number}} {{.Label}}<br>{{template "player" index .Players 0}} vs {{template "player" index .Players 1}}<br><span class="mute">台が空いたら呼び出されます</span></div>
+    {{end}}
+  {{else}}
+    {{if not (index .Extra "Place")}}<p class="status-box">次の試合は、ほかの試合の結果を待っています。</p>{{end}}
+  {{end}}
+  {{with .Announcement}}<p class="announce">📢 {{.}}</p>{{end}}
+  <h2>自分の試合</h2>
+  <ul class="matches">
+  {{range index .Extra "Mine"}}
+    <li>#{{.Number}} {{.Label}}: {{template "player" index .Players 0}} vs {{template "player" index .Players 1}} {{template "state" .State}} {{template "score" .}}</li>
+  {{end}}
+  </ul>
+  <p><a href="/bracket">トーナメント表</a>・<a href="/screen">全体の状況</a></p>
+{{end}}
+{{end}}
