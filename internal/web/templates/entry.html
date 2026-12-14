@@ -1,20 +1,26 @@
-{{template "head" (print "エントリー - " .Name)}}
-<main class="narrow">
-  <h1>{{.Name}} にエントリー</h1>
+{{template "head" .}}
+<section class="card narrow">
+  <h1>エントリー</h1>
+  {{with .Info.Date}}<p class="mute">📅 {{.}}{{with $.Info.Place}}　📍 {{.}}{{end}}</p>{{end}}
   {{if ne .Phase "entry"}}
-    <p class="warn">大会が始まったので、エントリーは締め切りました。</p>
+    <p class="alert">大会が始まったので、エントリーは締め切りました。</p>
   {{else if not .EntryOpen}}
-    <p class="warn">エントリーの受付は締め切りました。運営に声をかけてください。</p>
+    <p class="alert">今はエントリーを受け付けていません。会場で受付が始まるまでお待ちください。</p>
   {{else}}
-    {{if .Error}}<p class="warn">{{.Error}}</p>{{end}}
-    <form method="post" action="/entry" class="stack">
-      <label>名前（トーナメント表に出ます。{{20}} 文字まで）
-        <input name="name" required maxlength="20" value="{{index .Extra "Name"}}" autocomplete="nickname" autofocus></label>
-      <label>使うキャラ（任意）
-        <input name="character" maxlength="30" value="{{index .Extra "Character"}}"></label>
-      <button class="big-button">エントリーする</button>
+    <div data-already hidden class="alert info">この端末では、もうエントリーしています。<a href="/" data-mypage>自分のページを開く</a></div>
+    {{if .Error}}<p class="alert bad">{{.Error}}</p>{{end}}
+    <form method="post" action="/entry" class="form">
+      <label class="field">
+        <span class="label">名前 <span class="req">必須</span></span>
+        <input name="name" required maxlength="20" value="{{index .Extra "Name"}}" autocomplete="nickname" placeholder="トーナメント表に出る名前">
+        <span class="hint">20 文字まで。ハンドルネームでかまいません。</span>
+      </label>
+      <label class="field">
+        <span class="label">使うキャラ <span class="opt">任意</span></span>
+        <input name="character" maxlength="30" value="{{index .Extra "Character"}}" placeholder="例: マリオ">
+      </label>
+      <button class="btn primary big full">エントリーする</button>
     </form>
-    <p class="note">エントリーすると、あなた専用のページが開きます。そのページで、自分の試合の呼び出しが分かります。</p>
   {{end}}
-</main>
-{{template "foot"}}
+</section>
+{{template "foot" .}}

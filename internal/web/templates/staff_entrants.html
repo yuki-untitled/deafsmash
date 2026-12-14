@@ -1,0 +1,32 @@
+{{template "staffhead" .}}
+<section class="card">
+  <h2>参加者 <span class="count">{{len .Entrants}}</span></h2>
+  {{if eq .Phase "entry"}}
+  <form method="post" action="/staff/action" class="form-inline">
+    <input type="hidden" name="op" value="add_entrant"><input type="hidden" name="back" value="/staff/entrants">
+    <input name="name" required maxlength="20" placeholder="名前">
+    <input name="character" maxlength="30" placeholder="キャラ（任意）">
+    <button class="btn primary">運営が足す</button>
+  </form>
+  <p class="mute">受付を締め切ったあとでも、運営はここから足せます。シードは上から順です（1 位と 2 位は決勝まで当たりません）。</p>
+  <form method="post" action="/staff/action" onsubmit="return confirm('シードの順をランダムにします。よろしいですか？')"><input type="hidden" name="op" value="shuffle"><input type="hidden" name="back" value="/staff/entrants"><button class="btn">シードをシャッフル</button></form>
+  {{else}}
+  <p class="mute">大会が始まったので、参加者とシードは変えられません。棄権は、その試合を不戦勝にして扱います。</p>
+  {{end}}
+  <ol class="entrant-list">
+  {{range $i, $e := .Entrants}}
+    <li>
+      <span class="seed">{{add $i 1}}</span>
+      <span class="ename">{{$e.Name}}{{with $e.Character}} <small class="mute">{{.}}</small>{{end}}</span>
+      {{if eq $.Phase "entry"}}
+      <span class="eactions">
+        <form method="post" action="/staff/action"><input type="hidden" name="op" value="move_up"><input type="hidden" name="id" value="{{$e.ID}}"><input type="hidden" name="back" value="/staff/entrants"><button class="btn icon" aria-label="上へ">↑</button></form>
+        <form method="post" action="/staff/action"><input type="hidden" name="op" value="move_down"><input type="hidden" name="id" value="{{$e.ID}}"><input type="hidden" name="back" value="/staff/entrants"><button class="btn icon" aria-label="下へ">↓</button></form>
+        <form method="post" action="/staff/action" onsubmit="return confirm('「{{$e.Name}}」を消しますか？')"><input type="hidden" name="op" value="remove_entrant"><input type="hidden" name="id" value="{{$e.ID}}"><input type="hidden" name="back" value="/staff/entrants"><button class="btn icon danger" aria-label="消す">×</button></form>
+      </span>
+      {{end}}
+    </li>
+  {{else}}<li class="mute">まだいません</li>{{end}}
+  </ol>
+</section>
+{{template "foot" .}}

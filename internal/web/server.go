@@ -51,9 +51,13 @@ func New(st *store.Store, staffPassword string, secret []byte) *Server {
 			}
 			return out
 		},
-		"stages": func() []string { return Stages },
-		"side":   func(s string) bracket.Side { return bracket.Side(s) },
-		"other":  func(i int) int { return 1 - i },
+		"stages":    func() []string { return Stages },
+		"side":      func(s string) bracket.Side { return bracket.Side(s) },
+		"other":     func(i int) int { return 1 - i },
+		"div":       func(a, b int) int { return a / b },
+		"hasPrefix": strings.HasPrefix,
+		// mc は、試合のカード（matchcard）に、試合と今の時刻を渡す
+		"mc": func(m store.MatchView, now time.Time) map[string]any { return map[string]any{"M": m, "Now": now} },
 	}).ParseFS(templateFS, "templates/*.html"))
 	return s
 }
@@ -64,15 +68,17 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 
 	// 誰でも見られる画面
-	mux.HandleFunc("GET /{$}", s.page("index.html"))
+	mux.HandleFunc("GET /{$}", s.page("index.html", ""))
+	mux.HandleFunc("GET /status", s.page("status.html", "試合状況"))
+	mux.HandleFunc("GET /status/live", s.page("status_live", ""))
 	mux.HandleFunc("GET /entry", s.entryForm)
 	mux.HandleFunc("POST /entry", s.entry)
 	mux.HandleFunc("GET /p/{token}", s.me)
 	mux.HandleFunc("GET /p/{token}/live", s.me)
-	mux.HandleFunc("GET /screen", s.page("screen.html"))
-	mux.HandleFunc("GET /screen/live", s.partial("screen_live"))
-	mux.HandleFunc("GET /bracket", s.page("bracket.html"))
-	mux.HandleFunc("GET /bracket/live", s.partial("bracket_live"))
+	mux.HandleFunc("GET /screen", s.page("screen.html", "会場の画面"))
+	mux.HandleFunc("GET /screen/live", s.page("screen_live", ""))
+	mux.HandleFunc("GET /bracket", s.page("bracket.html", "トーナメント表"))
+	mux.HandleFunc("GET /bracket/live", s.page("bracket_live", ""))
 	mux.HandleFunc("GET /events", s.events)
 	mux.HandleFunc("GET /qr.png", s.qr)
 
@@ -80,8 +86,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /staff/login", s.loginForm)
 	mux.HandleFunc("POST /staff/login", s.login)
 	mux.HandleFunc("POST /staff/logout", s.logout)
-	mux.HandleFunc("GET /staff", s.staffOnly(s.page("staff.html")))
-	mux.HandleFunc("GET /staff/live", s.staffOnly(s.partial("staff_live")))
+	mux.HandleFunc("GET /staff", s.staffOnly(s.staffPage("staff.html", "運営", "home")))
+	mux.HandleFunc("GET /staff/live", s.staffOnly(s.page("staff_live", "")))
+	mux.HandleFunc("GET /staff/entrants", s.staffOnly(s.staffPage("staff_entrants.html", "参加者", "entrants")))
+	mux.HandleFunc("GET /staff/setups", s.staffOnly(s.staffPage("staff_setups.html", "台", "setups")))
+	mux.HandleFunc("GET /staff/settings", s.staffOnly(s.staffPage("staff_settings.html", "設定", "settings")))
 	mux.HandleFunc("GET /staff/match/{number}", s.staffOnly(s.matchForm))
 	mux.HandleFunc("POST /staff/match/{number}", s.staffOnly(s.recordResult))
 	mux.HandleFunc("POST /staff/action", s.staffOnly(s.action))
@@ -106,6 +115,8 @@ func sameOrigin(next http.Handler) http.Handler {
 
 type pageData struct {
 	store.View
+	Title  string // ページの名前（タブに出す）
+	Tab    string // 運営の画面のどのタブか
 	Staff  bool
 	Error  string
 	Notice string
@@ -124,24 +135,35 @@ func (s *Server) render(w http.ResponseWriter, name string, d pageData) {
 	}
 }
 
-func (s *Server) page(name string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) { s.render(w, name, s.data(r)) }
+func (s *Server) page(name, title string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		d := s.data(r)
+		d.Title = title
+		s.render(w, name, d)
+	}
 }
 
-func (s *Server) partial(name string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) { s.render(w, name, s.data(r)) }
+func (s *Server) staffPage(name, title, tab string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		d := s.data(r)
+		d.Title, d.Tab = title, tab
+		s.render(w, name, d)
+	}
 }
 
 // --- 参加者 -------------------------------------------------------------
 
 func (s *Server) entryForm(w http.ResponseWriter, r *http.Request) {
-	s.render(w, "entry.html", s.data(r))
+	d := s.data(r)
+	d.Title = "エントリー"
+	s.render(w, "entry.html", d)
 }
 
 func (s *Server) entry(w http.ResponseWriter, r *http.Request) {
 	e, err := s.Store.AddEntrant(r.FormValue("name"), r.FormValue("character"), false)
 	if err != nil {
 		d := s.data(r)
+		d.Title = "エントリー"
 		d.Error = err.Error()
 		d.Extra["Name"], d.Extra["Character"] = r.FormValue("name"), r.FormValue("character")
 		w.WriteHeader(http.StatusBadRequest)
@@ -156,9 +178,12 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	d := s.data(r)
 	e, seed, ok := d.EntrantByToken(r.PathValue("token"))
 	if !ok {
-		http.NotFound(w, r)
+		d.Title = "ページが見つかりません"
+		w.WriteHeader(http.StatusNotFound)
+		s.render(w, "me_missing.html", d)
 		return
 	}
+	d.Title = e.Name
 	d.Extra["Me"] = e
 	d.Extra["Seed"] = seed
 	d.Extra["New"] = r.URL.Query().Has("new")
@@ -269,6 +294,7 @@ func (s *Server) staffOnly(h http.HandlerFunc) http.HandlerFunc {
 
 func (s *Server) loginForm(w http.ResponseWriter, r *http.Request) {
 	d := s.data(r)
+	d.Title = "運営のログイン"
 	d.Extra["Next"] = r.URL.Query().Get("next")
 	d.Extra["Disabled"] = s.StaffPassword == ""
 	s.render(w, "staff_login.html", d)
@@ -282,6 +308,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if s.StaffPassword == "" || subtle.ConstantTimeCompare([]byte(r.FormValue("password")), []byte(s.StaffPassword)) != 1 {
 		time.Sleep(time.Second) // 総当たりを遅くする
 		d := s.data(r)
+		d.Title = "運営のログイン"
 		d.Error = "パスワードが違います"
 		d.Extra["Next"] = next
 		d.Extra["Disabled"] = s.StaffPassword == ""
@@ -304,6 +331,9 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) back(w http.ResponseWriter, r *http.Request, err error, notice string) {
 	target := "/staff"
+	if b := r.FormValue("back"); strings.HasPrefix(b, "/staff") && !strings.Contains(b, "?") && !strings.HasPrefix(b, "//") {
+		target = b
+	}
 	if err != nil {
 		target += "?notice=" + url.QueryEscape("⚠ "+err.Error())
 	} else if notice != "" {
@@ -368,6 +398,9 @@ func (s *Server) action(w http.ResponseWriter, r *http.Request) {
 	case "clear_result":
 		err = st.ClearResult(atoi(r.FormValue("number")))
 		notice = "#" + r.FormValue("number") + " の結果を取り消しました"
+	case "info":
+		err = st.SetInfo(store.Info{Date: r.FormValue("date"), Place: r.FormValue("place"), Rules: r.FormValue("rules"), Contact: r.FormValue("contact")})
+		notice = "大会の案内を保存しました"
 	case "announcement":
 		err = st.SetAnnouncement(r.FormValue("text"))
 		notice = "お知らせを更新しました"
@@ -379,6 +412,7 @@ func (s *Server) action(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) matchForm(w http.ResponseWriter, r *http.Request) {
 	d := s.data(r)
+	d.Title, d.Tab = "結果を入れる", "home"
 	n := atoi(r.PathValue("number"))
 	for _, m := range d.Matches {
 		if m.Number == n {
@@ -422,6 +456,7 @@ func (s *Server) recordResult(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.Store.RecordResult(n, res); err != nil {
 		d := s.data(r)
+		d.Title, d.Tab = "結果を入れる", "home"
 		d.Error = err.Error()
 		for _, m := range d.Matches {
 			if m.Number == n {

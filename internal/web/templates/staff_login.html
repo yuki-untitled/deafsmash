@@ -1,15 +1,16 @@
-{{template "head" "運営のログイン"}}
-<main class="narrow">
+{{template "head" .}}
+<section class="card narrow">
   <h1>運営のログイン</h1>
   {{if index .Extra "Disabled"}}
-    <p class="warn">運営のパスワード（STAFF_PASSWORD）が設定されていないので、運営の画面は使えません。</p>
+    <p class="alert bad">運営のパスワード（STAFF_PASSWORD）が設定されていないので、運営の画面は使えません。</p>
   {{else}}
-    {{if .Error}}<p class="warn">{{.Error}}</p>{{end}}
-    <form method="post" action="/staff/login" class="stack">
+    {{if .Error}}<p class="alert bad">{{.Error}}</p>{{end}}
+    <form method="post" action="/staff/login" class="form">
       <input type="hidden" name="next" value="{{index .Extra "Next"}}">
-      <label>パスワード <input type="password" name="password" required autofocus autocomplete="current-password"></label>
-      <button>ログイン</button>
+      <label class="field"><span class="label">パスワード</span><input type="password" name="password" required autocomplete="current-password"></label>
+      <button class="btn primary full">ログイン</button>
     </form>
+    <p class="mute">参加者の方は、ログインは要りません。<a href="/">トップへ</a></p>
   {{end}}
-</main>
-{{template "foot"}}
+</section>
+{{template "foot" .}}

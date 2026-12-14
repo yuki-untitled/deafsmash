@@ -1,22 +1,72 @@
-{{define "head"}}<!DOCTYPE html>
+{{define "htmlhead"}}<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.}}</title>
+<title>{{if .Title}}{{.Title}} - {{end}}{{.Name}}</title>
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/app.js" defer></script>
 </head>
+{{end}}
+
+{{/* 全ページ共通のヘッダー。「自分のページ」は、この端末でエントリーしたときだけ出る（app.js） */}}
+{{define "head"}}{{template "htmlhead" .}}
 <body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">{{.Name}}</a>
+    <nav class="site-nav">
+      <a href="/status">試合状況</a>
+      <a href="/bracket">トーナメント表</a>
+      <a href="/" data-mypage hidden class="mypage-link">自分のページ</a>
+      {{if .Staff}}<a href="/staff" class="staff-link">運営</a>{{end}}
+    </nav>
+  </div>
+</header>
+<main class="container">
 {{end}}
 
 {{define "foot"}}
+</main>
+<footer class="site-footer"><div class="inner">{{.Name}}{{with .Info.Contact}}・連絡先: {{.}}{{end}}　<a href="/staff">運営</a></div></footer>
 </body>
 </html>
 {{end}}
 
-{{define "player"}}{{if gt .Seed 0}}{{.Name}}{{else if eq .Seed -1}}<span class="mute">（不戦）</span>{{else}}<span class="mute">未定</span>{{end}}{{end}}
+{{/* 運営の画面の共通の頭（タブ） */}}
+{{define "staffhead"}}{{template "head" .}}
+<div class="staff-bar">
+  <div class="phase-steps">
+    <span class="{{if and (eq .Phase "entry") (not .EntryOpen)}}now{{end}}">準備</span>
+    <span class="{{if and (eq .Phase "entry") .EntryOpen}}now{{end}}">受付</span>
+    <span class="{{if eq .Phase "running"}}now{{end}}">進行中</span>
+    <span class="{{if eq .Phase "finished"}}now{{end}}">終了</span>
+  </div>
+  <nav class="tabs">
+    <a href="/staff" class="{{if eq .Tab "home"}}on{{end}}">ホーム</a>
+    <a href="/staff/entrants" class="{{if eq .Tab "entrants"}}on{{end}}">参加者 <span class="count">{{len .Entrants}}</span></a>
+    <a href="/staff/setups" class="{{if eq .Tab "setups"}}on{{end}}">台</a>
+    <a href="/staff/settings" class="{{if eq .Tab "settings"}}on{{end}}">設定</a>
+  </nav>
+</div>
+{{with .Notice}}<p class="toast {{if hasPrefix . "⚠"}}bad{{end}}" role="status">{{.}}</p>{{end}}
+{{end}}
+
+{{define "player"}}{{if gt .Seed 0}}<span class="pname" data-name="{{.Name}}">{{.Name}}</span>{{else if eq .Seed -1}}<span class="mute">（不戦）</span>{{else}}<span class="mute">未定</span>{{end}}{{end}}
 
 {{define "state"}}{{if eq . "called"}}<span class="badge called">呼び出し中</span>{{else if eq . "playing"}}<span class="badge playing">対戦中</span>{{else if eq . "queued"}}<span class="badge queued">台待ち</span>{{else if eq . "done"}}<span class="badge done">終了</span>{{else if eq . "waiting"}}<span class="badge waiting">相手待ち</span>{{end}}{{end}}
 
 {{define "score"}}{{with .Result}}{{if .Forfeit}}不戦勝{{else}}{{index .Score 0}} - {{index .Score 1}}{{end}}{{end}}{{end}}
+
+{{define "phasechip"}}{{if eq .Phase "entry"}}{{if .EntryOpen}}<span class="chip open">エントリー受付中</span>{{else}}<span class="chip">開始前</span>{{end}}{{else if eq .Phase "running"}}<span class="chip live">大会中</span>{{else}}<span class="chip done">終了</span>{{end}}{{end}}
+
+{{/* 試合のカード（状況のページ・運営のホーム） */}}
+{{define "matchcard"}}
+<div class="mcard {{.M.State}}">
+  <div class="mcard-setup">{{if .M.Setup}}第 {{.M.Setup}} 台{{else}}#{{.M.Number}}{{end}}</div>
+  <div class="mcard-body">
+    <div class="mcard-vs">{{template "player" index .M.Players 0}} <small>vs</small> {{template "player" index .M.Players 1}}</div>
+    <div class="mcard-meta">#{{.M.Number}} {{.M.Label}}　{{template "state" .M.State}}{{if or (eq .M.State "called") (eq .M.State "playing")}} {{minutes .M .Now}} 分{{end}}</div>
+  </div>
+</div>
+{{end}}

@@ -6,17 +6,21 @@
 {{with .Announcement}}<div class="announce big">📢 {{.}}</div>{{end}}
 {{if eq .Phase "entry"}}
   <section class="entry-call">
+    {{if .EntryOpen}}
     <img src="/qr.png?path=/entry" alt="エントリーの QR コード" class="qr">
     <div>
       <p class="huge">エントリー受付中</p>
       <p>QR コードを読んで、名前を入れてください</p>
       <p class="mute">今のエントリー: {{len .Entrants}} 人</p>
     </div>
+    {{else}}
+    <div><p class="huge">まもなく開始</p><p class="mute">エントリー: {{len .Entrants}} 人</p></div>
+    {{end}}
   </section>
 {{else if eq .Phase "finished"}}
   <section class="podium">
-    <p class="huge">優勝 {{.Champion}}</p>
-    <ol class="places">{{range .Places}}{{if le .Rank 4}}<li><b>{{.Rank}} 位</b> {{.Name}}</li>{{end}}{{end}}</ol>
+    <p class="huge">🏆 優勝 {{.Champion}}</p>
+    <ol class="places">{{range .Places}}{{if and (ge .Rank 2) (le .Rank 4)}}<li><b>{{.Rank}} 位</b> {{.Name}}</li>{{end}}{{end}}</ol>
   </section>
 {{else}}
 <div class="screen-grid">
@@ -27,7 +31,7 @@
       <div class="call-row {{if lt (minutes . $now) 2}}fresh{{end}}">
         <span class="setup-no">第 {{.Setup}} 台</span>
         <span class="vs">{{template "player" index .Players 0}} <small>vs</small> {{template "player" index .Players 1}}</span>
-        <span class="meta">#{{.Number}} {{.Label}}・{{minutes . $now}} 分前</span>
+        <span class="meta">#{{.Number}} {{.Label}}・{{minutes . $now}} 分前に呼び出し</span>
       </div>
     {{end}}{{else}}<p class="mute">今は呼び出していません</p>{{end}}
     <h2>次に呼ぶ試合</h2>
@@ -49,7 +53,7 @@
     </table>
     <h2>最近の結果</h2>
     <ul class="recent">
-    {{range $i, $m := .Recent}}{{if lt $i 5}}<li>#{{$m.Number}} <b>{{template "player" index $m.Players $m.Winner}}</b> {{template "score" $m}} {{template "player" index $m.Players (other $m.Winner)}}</li>{{end}}{{end}}
+    {{range $i, $m := .Recent}}{{if lt $i 5}}<li><b>{{template "player" index $m.Players $m.Winner}}</b> {{template "score" $m}} {{template "player" index $m.Players (other $m.Winner)}}</li>{{end}}{{end}}
     </ul>
   </section>
 </div>

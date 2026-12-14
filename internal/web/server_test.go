@@ -58,7 +58,7 @@ func (c *client) login() {
 
 func TestPublicPages(t *testing.T) {
 	c, _ := setup(t)
-	for _, p := range []string{"/", "/entry", "/screen", "/screen/live", "/bracket", "/bracket/live", "/staff/login", "/static/app.js", "/qr.png?path=/entry"} {
+	for _, p := range []string{"/", "/entry", "/status", "/status/live", "/screen", "/screen/live", "/bracket", "/bracket/live", "/staff/login", "/static/app.js", "/qr.png?path=/entry"} {
 		if rec := c.do("GET", p, nil); rec.Code != 200 {
 			t.Errorf("%s: %d %s", p, rec.Code, rec.Body.String())
 		}
@@ -101,7 +101,7 @@ func TestWholeTournamentThroughScreens(t *testing.T) {
 		t.Fatalf("本人の画面: %d %s", rec.Code, rec.Body.String())
 	}
 	c.login()
-	if rec := c.do("GET", "/staff", nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "たろう") {
+	if rec := c.do("GET", "/staff/entrants", nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "たろう") {
 		t.Fatalf("運営の画面: %d", rec.Code)
 	}
 	if rec := c.do("POST", "/staff/action", url.Values{"op": {"start"}}); !strings.Contains(unescape(rec.Header().Get("Location")), "確認") {
@@ -111,7 +111,7 @@ func TestWholeTournamentThroughScreens(t *testing.T) {
 	if st.View().Phase != store.PhaseRunning {
 		t.Fatal("始まるはず")
 	}
-	for _, p := range []string{"/staff", "/staff/live", "/screen/live", "/bracket/live", myPage, myPage + "/live"} {
+	for _, p := range []string{"/staff", "/staff/live", "/staff/entrants", "/staff/setups", "/staff/settings", "/status", "/status/live", "/screen/live", "/bracket/live", myPage, myPage + "/live"} {
 		if rec := c.do("GET", p, nil); rec.Code != 200 {
 			t.Errorf("%s: %d", p, rec.Code)
 		}
@@ -153,3 +153,40 @@ func TestWholeTournamentThroughScreens(t *testing.T) {
 func itoa(n int) string { return strconv.Itoa(n) }
 
 func unescape(s string) string { u, _ := url.QueryUnescape(s); return u }
+
+// どの段階でも、どのページも最後まで描ける（途中でテンプレートが失敗すると </html> が無くなる）
+func TestPagesRenderCompletelyInEveryPhase(t *testing.T) {
+	c, st := setup(t)
+	c.login()
+	pages := []string{"/", "/entry", "/status", "/screen", "/bracket", "/staff", "/staff/entrants", "/staff/setups", "/staff/settings", "/staff/login"}
+	check := func(phase string) {
+		for _, p := range pages {
+			rec := c.do("GET", p, nil)
+			if rec.Code != 200 || !strings.Contains(rec.Body.String(), "</html>") {
+				t.Errorf("%s %s: %d（最後まで描けていない）", phase, p, rec.Code)
+			}
+		}
+	}
+	check("参加者なし")
+	for _, n := range []string{"A", "B", "C", "D", "E"} {
+		st.AddEntrant(n, "", true)
+	}
+	c.do("POST", "/staff/action", url.Values{"op": {"info"}, "date": {"2027年2月20日"}, "place": {"筑波技術大学"}, "rules": {"BO3\n決勝は BO5"}, "contact": {"Discord"}})
+	if body := c.do("GET", "/", nil).Body.String(); !strings.Contains(body, "2027年2月20日") || !strings.Contains(body, "決勝は BO5") {
+		t.Error("トップに案内が出るはず")
+	}
+	check("受付中")
+	c.do("POST", "/staff/action", url.Values{"op": {"start"}, "confirm": {"yes"}})
+	check("大会中")
+	n := st.View().Called[0].Number
+	if rec := c.do("GET", "/staff/match/"+itoa(n), nil); !strings.Contains(rec.Body.String(), "</html>") || !strings.Contains(rec.Body.String(), `data-need="2"`) {
+		t.Errorf("結果の画面: %s", rec.Body.String())
+	}
+	for st.View().Phase == store.PhaseRunning {
+		c.do("POST", "/staff/match/"+itoa(st.View().Called[0].Number), url.Values{"g0_winner": {"1"}, "g1_winner": {"1"}})
+	}
+	check("終了")
+	if rec := c.do("GET", "/p/nosuchtoken", nil); rec.Code != 404 || !strings.Contains(rec.Body.String(), "data-forget-me") {
+		t.Errorf("無いページは、端末の記憶を消す案内を出すはず: %d", rec.Code)
+	}
+}

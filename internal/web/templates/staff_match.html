@@ -1,46 +1,48 @@
-{{template "head" "結果を入れる"}}
+{{template "staffhead" .}}
 {{$m := index .Extra "Match"}}
-<main class="narrow">
-  <p><a href="/staff">← 運営の画面</a></p>
-  <h1>#{{$m.Number}} {{$m.Label}}</h1>
-  <p class="vs-line">{{template "player" index $m.Players 0}} <small>vs</small> {{template "player" index $m.Players 1}} {{template "state" $m.State}}</p>
-  {{if .Error}}<p class="warn">{{.Error}}</p>{{end}}
+<p><a href="/staff">← ホームに戻る</a></p>
+<section class="card">
+  <p class="mute">#{{$m.Number}} {{$m.Label}}{{if $m.Setup}}・第 {{$m.Setup}} 台{{end}}　{{template "state" $m.State}}</p>
+  <h1 class="vs-title">{{template "player" index $m.Players 0}} <small>vs</small> {{template "player" index $m.Players 1}}</h1>
+  {{if .Error}}<p class="alert bad">{{.Error}}</p>{{end}}
   {{if or (eq $m.State "waiting") (eq $m.State "skipped")}}
-    <p class="warn">この試合は、まだ 2 人が決まっていません。</p>
+    <p class="alert">この試合は、まだ 2 人が決まっていません。</p>
   {{else}}
-  {{with $m.Result}}<p class="notice-box">入っている結果: {{template "score" $m}}（直すときは、下に入れ直してください）</p>{{end}}
-  <form method="post" action="/staff/match/{{$m.Number}}" class="stack">
-    <p class="note">対戦カードのとおりに、1 戦ずつ入れてください（BO{{.BestOf}}）。勝った人と本数は、自動で数えます。</p>
+  {{with $m.Result}}<p class="alert info">入っている結果: <b>{{template "score" $m}}</b>　直すときは、下に入れ直してください。</p>{{end}}
+  <form method="post" action="/staff/match/{{$m.Number}}" class="form" data-result-form data-need="{{add (div .BestOf 2) 1}}">
+    <p class="mute">対戦カードのとおりに、1 戦ずつ<b>勝った人</b>を押してください。決着がつくと、残りの戦は閉じます。ステージとキャラは任意です。</p>
     <datalist id="stages">{{range stages}}<option value="{{.}}">{{end}}</datalist>
-    <table class="games">
-      <tr><th>戦</th><th>ステージ</th><th>{{template "player" index $m.Players 0}}のキャラ</th><th>{{template "player" index $m.Players 1}}のキャラ</th><th>勝ち</th></tr>
-      {{range $g := seq .BestOf}}
-      <tr>
-        <td>{{add $g 1}}</td>
-        <td><input name="g{{$g}}_stage" list="stages" maxlength="20"></td>
-        <td><input name="g{{$g}}_char0" maxlength="20"></td>
-        <td><input name="g{{$g}}_char1" maxlength="20"></td>
-        <td class="choice">
-          <label><input type="radio" name="g{{$g}}_winner" value="0"> {{template "player" index $m.Players 0}}</label>
-          <label><input type="radio" name="g{{$g}}_winner" value="1"> {{template "player" index $m.Players 1}}</label>
-        </td>
-      </tr>
-      {{end}}
-    </table>
-    <details>
-      <summary>不戦勝（来なかった・棄権）</summary>
-      <label><input type="checkbox" name="forfeit"> 不戦勝にする</label>
-      <label><input type="radio" name="forfeit_winner" value="0"> {{template "player" index $m.Players 0}} の勝ち</label>
-      <label><input type="radio" name="forfeit_winner" value="1"> {{template "player" index $m.Players 1}} の勝ち</label>
+    {{range $g := seq .BestOf}}
+    <fieldset class="game" data-game="{{$g}}">
+      <legend>第 {{add $g 1}} 戦</legend>
+      <div class="win-buttons">
+        <label class="win-btn"><input type="radio" name="g{{$g}}_winner" value="0"><span>{{template "player" index $m.Players 0}} の勝ち</span></label>
+        <label class="win-btn"><input type="radio" name="g{{$g}}_winner" value="1"><span>{{template "player" index $m.Players 1}} の勝ち</span></label>
+      </div>
+      <div class="game-details">
+        <input name="g{{$g}}_stage" list="stages" maxlength="20" placeholder="ステージ">
+        <input name="g{{$g}}_char0" maxlength="20" placeholder="{{(index $m.Players 0).Name}} のキャラ">
+        <input name="g{{$g}}_char1" maxlength="20" placeholder="{{(index $m.Players 1).Name}} のキャラ">
+      </div>
+    </fieldset>
+    {{end}}
+    <p class="live-score" data-live-score aria-live="polite"></p>
+    <details class="forfeit">
+      <summary>不戦勝にする（来なかった・棄権）</summary>
+      <label class="check"><input type="checkbox" name="forfeit"> 不戦勝にする</label>
+      <div class="win-buttons">
+        <label class="win-btn"><input type="radio" name="forfeit_winner" value="0"><span>{{template "player" index $m.Players 0}} の勝ち</span></label>
+        <label class="win-btn"><input type="radio" name="forfeit_winner" value="1"><span>{{template "player" index $m.Players 1}} の勝ち</span></label>
+      </div>
     </details>
-    <button class="big-button">結果を記録する</button>
+    <button class="btn primary big full">結果を記録する</button>
   </form>
   {{if $m.Result}}
-  <form method="post" action="/staff/action" onsubmit="return confirm('結果を取り消しますか？')">
+  <form method="post" action="/staff/action" onsubmit="return confirm('この試合の結果を取り消しますか？')" class="mt">
     <input type="hidden" name="op" value="clear_result"><input type="hidden" name="number" value="{{$m.Number}}">
-    <button class="danger">結果を取り消す</button>
+    <button class="btn danger">結果を取り消す</button>
   </form>
   {{end}}
   {{end}}
-</main>
-{{template "foot"}}
+</section>
+{{template "foot" .}}

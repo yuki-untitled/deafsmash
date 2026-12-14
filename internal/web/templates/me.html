@@ -1,11 +1,16 @@
-{{template "head" (print (index .Extra "Me").Name " - " .Name)}}
-<main class="narrow">
-  {{if index .Extra "New"}}
-  <div class="notice-box">
-    <p><b>エントリーしました！</b></p>
-    <p>このページを<b>ブックマーク</b>するか、<b>ホーム画面に追加</b>してください。自分の試合が呼ばれると、ここに大きく出ます。</p>
-  </div>
-  {{end}}
-  <div data-live="/p/{{(index .Extra "Me").Token}}/live">{{template "me_live" .}}</div>
-</main>
-{{template "foot"}}
+{{template "head" .}}
+{{$me := index .Extra "Me"}}
+<div data-save-me data-token="{{$me.Token}}" data-name="{{$me.Name}}" hidden></div>
+{{if index .Extra "New"}}
+<section class="alert ok">
+  <p><b>エントリーしました！</b></p>
+  <p>このページが<b>あなた専用のページ</b>です。この端末が覚えているので、トップやメニューの「自分のページ」から、いつでも開けます。</p>
+</section>
+{{end}}
+<div data-live="/p/{{$me.Token}}/live">{{template "me_live" .}}</div>
+<details class="card">
+  <summary>ほかの端末でも開くには</summary>
+  <p>ほかのスマホでこの QR コードを読むと、同じページが開きます。<b>この QR は、ほかの人に見せないでください</b>（あなたの呼び出しが見られます）。</p>
+  <img src="/qr.png?path=/p/{{$me.Token}}" alt="自分のページの QR コード" class="qr small">
+</details>
+{{template "foot" .}}

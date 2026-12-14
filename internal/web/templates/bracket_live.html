@@ -1,12 +1,18 @@
 {{define "bracket_live"}}
-<h1>{{.Name}} トーナメント表</h1>
+<div class="page-title"><h1>トーナメント表</h1>{{template "phasechip" .}}</div>
 {{if eq .Phase "entry"}}
-  <p>まだ組み合わせ前です（エントリー {{len .Entrants}} 人）。</p>
+  <section class="card"><p>まだ組み合わせ前です（エントリー {{len .Entrants}} 人）。</p></section>
 {{else}}
-  {{with .Champion}}<p class="huge">優勝 {{.}}</p>{{end}}
-  <h2>勝者側</h2>{{template "rounds" ($.Rounds (side "W"))}}
-  <h2>敗者側</h2>{{template "rounds" ($.Rounds (side "L"))}}
-  <h2>グランドファイナル</h2>{{template "rounds" ($.Rounds (side "GF"))}}
+  {{with .Champion}}<p class="champion">🏆 優勝 {{.}}</p>{{end}}
+  <div class="tabs bracket-tabs" role="tablist">
+    <button type="button" data-tab="W" role="tab">勝者側</button>
+    <button type="button" data-tab="L" role="tab">敗者側</button>
+    <button type="button" data-tab="GF" role="tab">グランドファイナル</button>
+  </div>
+  <p class="mute small" data-me-hint hidden>あなたの名前は <span class="pname me">色付き</span> で表示しています。</p>
+  <div class="tab-panel" data-panel="W">{{template "rounds" ($.Rounds (side "W"))}}</div>
+  <div class="tab-panel" data-panel="L">{{template "rounds" ($.Rounds (side "L"))}}</div>
+  <div class="tab-panel" data-panel="GF">{{template "rounds" ($.Rounds (side "GF"))}}</div>
 {{end}}
 {{end}}
 

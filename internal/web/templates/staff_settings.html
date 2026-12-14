@@ -1,0 +1,40 @@
+{{template "staffhead" .}}
+<section class="card">
+  <h2>大会</h2>
+  <form method="post" action="/staff/action" class="form">
+    <input type="hidden" name="op" value="settings"><input type="hidden" name="back" value="/staff/settings">
+    <label class="field"><span class="label">大会名</span><input name="name" value="{{.Name}}" maxlength="40" required></label>
+    <label class="field"><span class="label">何本先取</span>
+      <select name="best_of">
+        <option value="1" {{if eq .BestOf 1}}selected{{end}}>BO1（1 本先取）</option>
+        <option value="3" {{if eq .BestOf 3}}selected{{end}}>BO3（2 本先取）</option>
+        <option value="5" {{if eq .BestOf 5}}selected{{end}}>BO5（3 本先取）</option>
+      </select></label>
+    <button class="btn primary">保存</button>
+  </form>
+</section>
+<section class="card">
+  <h2>案内（トップに出ます）</h2>
+  <form method="post" action="/staff/action" class="form">
+    <input type="hidden" name="op" value="info"><input type="hidden" name="back" value="/staff/settings">
+    <label class="field"><span class="label">日時</span><input name="date" value="{{.Info.Date}}" maxlength="60" placeholder="例: 2027年2月20日（土）13:00〜"></label>
+    <label class="field"><span class="label">場所</span><input name="place" value="{{.Info.Place}}" maxlength="100" placeholder="例: 筑波技術大学 ○○棟"></label>
+    <label class="field"><span class="label">ルール・案内</span><textarea name="rules" rows="8" maxlength="3000" placeholder="例: BO3、決勝のみ BO5。ステージは…">{{.Info.Rules}}</textarea></label>
+    <label class="field"><span class="label">連絡先</span><input name="contact" value="{{.Info.Contact}}" maxlength="200" placeholder="例: Discord「Deaf Smash」の #質問・連絡"></label>
+    <button class="btn primary">保存</button>
+  </form>
+</section>
+{{if ne .Phase "entry"}}
+<section class="card danger-zone">
+  <h2>やり直し</h2>
+  <p>すべての結果を消して、組み合わせ前に戻します。参加者と台はそのままです。</p>
+  <form method="post" action="/staff/action" onsubmit="return confirm('すべての結果が消えます。本当に組み合わせ前に戻しますか？')">
+    <input type="hidden" name="op" value="reset"><input type="hidden" name="confirm" value="yes"><input type="hidden" name="back" value="/staff/settings">
+    <button class="btn danger">組み合わせ前に戻す</button>
+  </form>
+</section>
+{{end}}
+<section class="card">
+  <form method="post" action="/staff/logout"><button class="btn">ログアウト</button></form>
+</section>
+{{template "foot" .}}

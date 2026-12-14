@@ -1,0 +1,23 @@
+{{template "staffhead" .}}
+<section class="card">
+  <h2>台</h2>
+  <form method="post" action="/staff/action" class="form-inline">
+    <input type="hidden" name="op" value="setup_count"><input type="hidden" name="back" value="/staff/setups">
+    <label>台の数 <input name="count" type="number" min="1" max="50" value="{{len .Setups}}" class="num"></label>
+    <button class="btn">変える</button>
+  </form>
+  <p class="mute">使えなくした台で呼び出していた試合（始まる前）は、ほかの台に回します。機材を借りた台は、メモに持ち主を書いておくと返すときに迷いません。</p>
+  <div class="setup-admin">
+  {{range .SetupList}}
+    <form method="post" action="/staff/action" class="setup-row {{if not .Enabled}}off{{end}}">
+      <input type="hidden" name="op" value="setup"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="back" value="/staff/setups">
+      <span class="setup-name">第 {{.ID}} 台</span>
+      <label class="switch"><input type="checkbox" name="enabled" {{if .Enabled}}checked{{end}}> 使える</label>
+      <input name="note" value="{{.Note}}" maxlength="40" placeholder="メモ（持ち主・GC コンあり・不調の理由など）" class="grow">
+      <button class="btn">保存</button>
+      {{with .Match}}<span class="mute small">#{{.Number}} {{template "state" .State}}</span>{{end}}
+    </form>
+  {{end}}
+  </div>
+</section>
+{{template "foot" .}}

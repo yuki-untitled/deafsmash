@@ -1,3 +1,5 @@
-{{template "head" (print "試合の状況 - " .Name)}}
+{{template "htmlhead" .}}
+<body class="dark">
 <main class="screen" data-live="/screen/live">{{template "screen_live" .}}</main>
-{{template "foot"}}
+</body>
+</html>

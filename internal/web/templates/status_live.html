@@ -1,0 +1,28 @@
+{{define "status_live"}}
+<div class="page-title"><h1>試合状況</h1>{{template "phasechip" .}}</div>
+{{with .Announcement}}<div class="announce">📢 {{.}}</div>{{end}}
+{{if eq .Phase "entry"}}
+  <section class="card"><p>まだ大会は始まっていません（エントリー {{len .Entrants}} 人）。</p></section>
+{{else if eq .Phase "finished"}}
+  <section class="card"><h2>結果</h2><ol class="podium-list">{{range .Places}}<li><span class="rank r{{.Rank}}">{{.Rank}} 位</span> {{.Name}}</li>{{end}}</ol></section>
+{{else}}
+  {{$now := .Now}}
+  <h2>呼び出し中</h2>
+  <div class="cards">{{range .Called}}{{if eq .State "called"}}{{template "matchcard" (mc . $now)}}{{end}}{{else}}<p class="mute">今は呼び出していません</p>{{end}}</div>
+  <h2>各台</h2>
+  <div class="setup-grid">
+  {{range .SetupList}}
+    <div class="setup-tile {{if not .Enabled}}off{{else if .Match}}{{.Match.State}}{{else}}free{{end}}">
+      <div class="setup-tile-no">第 {{.ID}} 台</div>
+      {{if not .Enabled}}<div class="mute">使えません{{with .Note}}（{{.}}）{{end}}</div>
+      {{else if .Match}}<div>{{template "player" index .Match.Players 0}} vs {{template "player" index .Match.Players 1}}</div><div class="mute">{{template "state" .Match.State}} {{minutes .Match $now}} 分</div>
+      {{else}}<div class="mute">空き</div>{{end}}
+    </div>
+  {{end}}
+  </div>
+  <h2>次に呼ぶ試合</h2>
+  <ol class="list-plain numbered">{{range $i, $m := .Queue}}{{if lt $i 8}}<li>#{{$m.Number}} {{template "player" index $m.Players 0}} vs {{template "player" index $m.Players 1}} <span class="mute">{{$m.Label}}</span></li>{{end}}{{else}}<li class="mute">なし</li>{{end}}</ol>
+  <h2>最近の結果</h2>
+  <ul class="list-plain">{{range $i, $m := .Recent}}{{if lt $i 8}}<li><b>{{template "player" index $m.Players $m.Winner}}</b> {{template "score" $m}} {{template "player" index $m.Players (other $m.Winner)}} <span class="mute">#{{$m.Number}} {{$m.Label}}</span></li>{{end}}{{else}}<li class="mute">まだありません</li>{{end}}</ul>
+{{end}}
+{{end}}

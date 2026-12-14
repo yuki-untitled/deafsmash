@@ -1,11 +1,42 @@
-{{template "head" .Name}}
-<main class="narrow">
+{{template "head" .}}
+<section class="hero">
+  {{template "phasechip" .}}
   <h1>{{.Name}}</h1>
-  <ul class="menu">
-    {{if eq .Phase "entry"}}<li><a class="big-button" href="/entry">エントリーする</a></li>{{end}}
-    <li><a href="/screen">試合の状況（呼び出し・各台）</a></li>
-    <li><a href="/bracket">トーナメント表</a></li>
-    <li><a href="/staff" class="mute">運営</a></li>
-  </ul>
-</main>
-{{template "foot"}}
+  {{with .Info.Date}}<p class="hero-line">📅 {{.}}</p>{{end}}
+  {{with .Info.Place}}<p class="hero-line">📍 {{.}}</p>{{end}}
+  <div class="hero-actions">
+    <a href="/" data-mypage hidden class="btn primary big">自分のページを開く</a>
+    {{if and (eq .Phase "entry") .EntryOpen}}<a href="/entry" class="btn primary big" data-hide-if-mypage>エントリーする</a>{{end}}
+    {{if ne .Phase "entry"}}<a href="/status" class="btn big">試合状況を見る</a>{{end}}
+    <a href="/bracket" class="btn big">トーナメント表</a>
+  </div>
+</section>
+
+{{with .Announcement}}<div class="announce">📢 {{.}}</div>{{end}}
+
+{{if eq .Phase "finished"}}
+<section class="card">
+  <h2>結果</h2>
+  <ol class="podium-list">{{range .Places}}{{if le .Rank 8}}<li><span class="rank r{{.Rank}}">{{.Rank}} 位</span> {{.Name}}</li>{{end}}{{end}}</ol>
+</section>
+{{end}}
+
+<div class="grid2">
+  {{with .Info.Rules}}
+  <section class="card">
+    <h2>ルール・案内</h2>
+    <div class="prewrap">{{.}}</div>
+  </section>
+  {{end}}
+  <section class="card">
+    <h2>参加のしかた</h2>
+    <ol class="steps">
+      <li>会場の画面の QR コードを読むか、このページの「エントリーする」から、名前を入れます。</li>
+      <li>エントリーすると、<b>自分のページ</b>が開きます。この端末が覚えるので、あとでトップからも開けます。</li>
+      <li>自分の試合が呼ばれると、自分のページと会場の画面に<b>台の番号</b>が大きく出ます（スマホも振動します）。</li>
+      <li>台に行くと、運営から<b>対戦カード</b>を受け取ります。2 人で確かめながら、キャラ・ステージ・勝敗を書いて、運営に返してください。</li>
+    </ol>
+    <p class="mute">声での呼び出しはしません。連絡はすべて文字で行います。</p>
+  </section>
+</div>
+{{template "foot" .}}

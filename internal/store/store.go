@@ -66,6 +66,14 @@ type Assignment struct {
 	StartedAt time.Time `json:"started_at,omitempty"` // 対戦カードを渡して、始まったとき
 }
 
+// Info は、トップに出す大会の案内（運営が書く）。
+type Info struct {
+	Date    string `json:"date,omitempty"`    // 日時（自由に書く。例: 2027年2月20日（土）13:00〜）
+	Place   string `json:"place,omitempty"`   // 場所
+	Rules   string `json:"rules,omitempty"`   // ルール（改行あり）
+	Contact string `json:"contact,omitempty"` // 連絡先（Discord のサーバーなど）
+}
+
 // Tournament は、保存する大会の状態。
 type Tournament struct {
 	Name         string              `json:"name"`
@@ -78,6 +86,7 @@ type Tournament struct {
 	Setups       []Setup             `json:"setups"`
 	Assignments  map[int]Assignment  `json:"assignments,omitempty"` // キーは Defs の添字
 	Announcement string              `json:"announcement,omitempty"`
+	Info         Info                `json:"info"`
 	Version      int64               `json:"version"`
 }
 
@@ -641,6 +650,22 @@ func (s *Store) SetAnnouncement(text string) error {
 			return errors.New("お知らせは 200 文字までにしてください")
 		}
 		t.Announcement = text
+		return nil
+	})
+}
+
+// SetInfo は、トップに出す大会の案内を変える。
+func (s *Store) SetInfo(info Info) error {
+	return s.update(func(t *Tournament) error {
+		info.Date = strings.TrimSpace(info.Date)
+		info.Place = strings.TrimSpace(info.Place)
+		info.Rules = strings.TrimSpace(strings.ReplaceAll(info.Rules, "\r\n", "\n"))
+		info.Contact = strings.TrimSpace(info.Contact)
+		if utf8.RuneCountInString(info.Date) > 60 || utf8.RuneCountInString(info.Place) > 100 ||
+			utf8.RuneCountInString(info.Contact) > 200 || utf8.RuneCountInString(info.Rules) > 3000 {
+			return errors.New("案内が長すぎます（日時 60・場所 100・連絡先 200・ルール 3000 文字まで）")
+		}
+		t.Info = info
 		return nil
 	})
 }
