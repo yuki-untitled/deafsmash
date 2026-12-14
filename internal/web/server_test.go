@@ -190,3 +190,24 @@ func TestPagesRenderCompletelyInEveryPhase(t *testing.T) {
 		t.Errorf("無いページは、端末の記憶を消す案内を出すはず: %d", rec.Code)
 	}
 }
+
+// 古い CSS・JS が Cloudflare やブラウザに残っても困らないように、版の印付きの URL で読む。
+func TestAssetsAreVersioned(t *testing.T) {
+	c, _ := setup(t)
+	page := c.do("GET", "/", nil).Body.String()
+	m := regexp.MustCompile(`href="(/static/style\.css\?v=([0-9a-f]{10}))"`).FindStringSubmatch(page)
+	if m == nil {
+		t.Fatalf("style.css に版の印が無い")
+	}
+	if !regexp.MustCompile(`<script type="module" src="/static/app\.js\?v=[0-9a-f]{10}" data-cfasync="false">`).MatchString(page) {
+		t.Error("app.js に版の印と data-cfasync が無い")
+	}
+	if rec := c.do("GET", m[1], nil); rec.Code != 200 || !strings.Contains(rec.Header().Get("Cache-Control"), "immutable") {
+		t.Errorf("今の印なら長く覚えさせる: %d %q", rec.Code, rec.Header().Get("Cache-Control"))
+	}
+	for _, p := range []string{"/static/style.css", "/static/style.css?v=0000000000"} {
+		if rec := c.do("GET", p, nil); rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-cache" {
+			t.Errorf("%s: 毎回確かめさせる: %q", p, rec.Header().Get("Cache-Control"))
+		}
+	}
+}

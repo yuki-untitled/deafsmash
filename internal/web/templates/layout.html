@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{if .Title}}{{.Title}} - {{end}}{{.Name}}</title>
-<link rel="stylesheet" href="/static/style.css">
-<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/static/icon-180.png">
+<link rel="stylesheet" href="{{asset "style.css"}}">
+<link rel="icon" href="{{asset "logo.svg"}}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{asset "icon-180.png"}}">
 {{with index .Extra "Manifest"}}<link rel="manifest" href="{{.}}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">{{end}}
 <meta name="theme-color" content="#14193a">
-<script type="module" src="/static/app.js"></script>
+{{/* data-cfasync: Cloudflare の Rocket Loader に書き換えさせない（モジュールが動かなくなる） */}}
+<script type="module" src="{{asset "app.js"}}" data-cfasync="false"></script>
 </head>
 {{end}}
 

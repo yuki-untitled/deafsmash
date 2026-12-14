@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
-	"io/fs"
 	"log"
 	"net/http"
 	"net/url"
@@ -46,6 +45,7 @@ func New(st *store.Store, staffPassword string, secret []byte) *Server {
 	s := &Server{Store: st, StaffPassword: staffPassword, Secret: secret}
 	s.tmpl = template.Must(template.New("").Funcs(template.FuncMap{
 		"minutes": func(m store.MatchView, now time.Time) int { return m.Minutes(now) },
+		"asset":   asset,
 		"add":     func(a, b int) int { return a + b },
 		"seq": func(n int) []int {
 			out := make([]int, n)
@@ -73,8 +73,7 @@ func New(st *store.Store, staffPassword string, secret []byte) *Server {
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	static, _ := fs.Sub(staticFS, "static")
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
+	mux.Handle("GET /static/", staticHandler())
 
 	// 誰でも見られる画面
 	mux.HandleFunc("GET /{$}", s.page("index.html", ""))
@@ -270,9 +269,9 @@ func (s *Server) manifest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	icons := []map[string]string{
-		{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-		{"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-		{"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+		{"src": asset("icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
+		{"src": asset("icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
+		{"src": asset("icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
 	}
 	w.Header().Set("Content-Type", "application/manifest+json")
 	w.Header().Set("Cache-Control", "no-cache")
