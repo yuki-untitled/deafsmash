@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"embed"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -20,6 +21,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 
 	"github.com/yuki-untitled/deafsmash/internal/bracket"
+	"github.com/yuki-untitled/deafsmash/internal/push"
 	"github.com/yuki-untitled/deafsmash/internal/store"
 )
 
@@ -36,6 +38,7 @@ type Server struct {
 	Store         *store.Store
 	StaffPassword string // 空なら運営の画面は使えない
 	Secret        []byte // 運営のログインの印に使う
+	Push          Pusher // 参加者のスマホへの通知。nil なら使わない
 	tmpl          *template.Template
 }
 
@@ -51,10 +54,16 @@ func New(st *store.Store, staffPassword string, secret []byte) *Server {
 			}
 			return out
 		},
-		"stages":    func() []string { return Stages },
-		"side":      func(s string) bracket.Side { return bracket.Side(s) },
-		"other":     func(i int) int { return 1 - i },
-		"div":       func(a, b int) int { return a / b },
+		"stages": func() []string { return Stages },
+		"side":   func(s string) bracket.Side { return bracket.Side(s) },
+		"other":  func(i int) int { return 1 - i },
+		"div":    func(a, b int) int { return a / b },
+		"pct": func(a, b int) int {
+			if b <= 0 {
+				return 0
+			}
+			return a * 100 / b
+		},
 		"hasPrefix": strings.HasPrefix,
 		// mc は、試合のカード（matchcard）に、試合と今の時刻を渡す
 		"mc": func(m store.MatchView, now time.Time) map[string]any { return map[string]any{"M": m, "Now": now} },
@@ -69,12 +78,18 @@ func (s *Server) Handler() http.Handler {
 
 	// 誰でも見られる画面
 	mux.HandleFunc("GET /{$}", s.page("index.html", ""))
+	mux.HandleFunc("GET /home/live", s.page("home_live", ""))
 	mux.HandleFunc("GET /status", s.page("status.html", "試合状況"))
 	mux.HandleFunc("GET /status/live", s.page("status_live", ""))
 	mux.HandleFunc("GET /entry", s.entryForm)
 	mux.HandleFunc("POST /entry", s.entry)
 	mux.HandleFunc("GET /p/{token}", s.me)
 	mux.HandleFunc("GET /p/{token}/live", s.me)
+	mux.HandleFunc("GET /p/{token}/manifest.webmanifest", s.manifest)
+	mux.HandleFunc("POST /p/{token}/push", s.pushSubscribe)
+	mux.HandleFunc("POST /p/{token}/push/delete", s.pushUnsubscribe)
+	mux.HandleFunc("POST /p/{token}/push/test", s.pushTest)
+	mux.HandleFunc("GET /sw.js", s.serviceWorker)
 	mux.HandleFunc("GET /screen", s.page("screen.html", "会場の画面"))
 	mux.HandleFunc("GET /screen/live", s.page("screen_live", ""))
 	mux.HandleFunc("GET /bracket", s.page("bracket.html", "トーナメント表"))
@@ -187,6 +202,10 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	d.Extra["Me"] = e
 	d.Extra["Seed"] = seed
 	d.Extra["New"] = r.URL.Query().Has("new")
+	d.Extra["Manifest"] = "/p/" + e.Token + "/manifest.webmanifest"
+	if s.Push != nil {
+		d.Extra["VAPID"] = s.Push.PublicKey()
+	}
 	if d.Phase != store.PhaseEntry {
 		ms := d.MatchesOf(seed)
 		d.Extra["Mine"] = ms
@@ -237,6 +256,118 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 		}
 		flusher.Flush()
 	}
+}
+
+// --- ホーム画面のアプリ（PWA）と通知 --------------------------------------
+
+// manifest は、本人のページ用のアプリの情報。ホーム画面に追加すると、本人のページが開くアプリになる
+// （iPhone では、ホーム画面に追加したアプリからでないと通知を受けられない）。
+func (s *Server) manifest(w http.ResponseWriter, r *http.Request) {
+	v := s.Store.View()
+	e, _, ok := v.EntrantByToken(r.PathValue("token"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	icons := []map[string]string{
+		{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+		{"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+		{"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+	}
+	w.Header().Set("Content-Type", "application/manifest+json")
+	w.Header().Set("Cache-Control", "no-cache")
+	json.NewEncoder(w).Encode(map[string]any{
+		"id":               "/p/" + e.Token,
+		"name":             v.Name,
+		"short_name":       v.Name,
+		"description":      e.Name + " さんのページ（呼び出し・次の試合）",
+		"lang":             "ja",
+		"start_url":        "/p/" + e.Token,
+		"scope":            "/",
+		"display":          "standalone",
+		"background_color": "#14193a",
+		"theme_color":      "#14193a",
+		"icons":            icons,
+	})
+}
+
+// serviceWorker は、通知を受けて出すスクリプト。どのページにも効くように、いちばん上の場所から出す。
+func (s *Server) serviceWorker(w http.ResponseWriter, r *http.Request) {
+	b, err := staticFS.ReadFile("static/sw.js")
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Write(b)
+}
+
+// pushTarget は、通知の要求の本人を確かめる。本人のページのトークンが、そのまま本人の印。
+func (s *Server) pushTarget(w http.ResponseWriter, r *http.Request) (token string, ok bool) {
+	if s.Push == nil {
+		http.Error(w, "通知は使えません", http.StatusNotFound)
+		return "", false
+	}
+	token = r.PathValue("token")
+	if _, _, found := s.Store.View().EntrantByToken(token); !found {
+		http.Error(w, "ページが見つかりません", http.StatusNotFound)
+		return "", false
+	}
+	return token, true
+}
+
+func (s *Server) pushSubscribe(w http.ResponseWriter, r *http.Request) {
+	token, ok := s.pushTarget(w, r)
+	if !ok {
+		return
+	}
+	var sub push.Subscription
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&sub); err != nil {
+		http.Error(w, "通知の宛先を読めません", http.StatusBadRequest)
+		return
+	}
+	if err := s.Push.Add(token, sub); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) pushUnsubscribe(w http.ResponseWriter, r *http.Request) {
+	token, ok := s.pushTarget(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Endpoint string `json:"endpoint"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&body); err != nil {
+		http.Error(w, "読めません", http.StatusBadRequest)
+		return
+	}
+	if err := s.Push.Remove(token, body.Endpoint); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) pushTest(w http.ResponseWriter, r *http.Request) {
+	token, ok := s.pushTarget(w, r)
+	if !ok {
+		return
+	}
+	n, err := s.Push.Send(token, testMessage(s.Store.View().Name, token))
+	if n == 0 {
+		msg := "通知を送れませんでした。いったん通知をオフにして、もう一度オンにしてください。"
+		if err != nil {
+			log.Printf("push test: %v", err)
+		}
+		http.Error(w, msg, http.StatusBadGateway)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // qr は、このサーバーの中の URL の QR コードを返す（エントリーの案内・本人の画面など）。
@@ -399,7 +530,7 @@ func (s *Server) action(w http.ResponseWriter, r *http.Request) {
 		err = st.ClearResult(atoi(r.FormValue("number")))
 		notice = "#" + r.FormValue("number") + " の結果を取り消しました"
 	case "info":
-		err = st.SetInfo(store.Info{Date: r.FormValue("date"), Place: r.FormValue("place"), Rules: r.FormValue("rules"), Contact: r.FormValue("contact")})
+		err = st.SetInfo(store.Info{Lead: r.FormValue("lead"), Date: r.FormValue("date"), Place: r.FormValue("place"), Rules: r.FormValue("rules"), Contact: r.FormValue("contact")})
 		notice = "大会の案内を保存しました"
 	case "announcement":
 		err = st.SetAnnouncement(r.FormValue("text"))

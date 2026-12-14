@@ -3,7 +3,7 @@
   <h1>{{.Name}}</h1>
   <span class="clock">{{.Now.Format "15:04"}}</span>
 </header>
-{{with .Announcement}}<div class="announce big">📢 {{.}}</div>{{end}}
+{{with .Announcement}}<div class="announce big">{{template "icon" "megaphone"}}<span>{{.}}</span></div>{{end}}
 {{if eq .Phase "entry"}}
   <section class="entry-call">
     {{if .EntryOpen}}
@@ -19,7 +19,7 @@
   </section>
 {{else if eq .Phase "finished"}}
   <section class="podium">
-    <p class="huge">🏆 優勝 {{.Champion}}</p>
+    <p class="huge">{{template "icon" "trophy"}} 優勝 {{.Champion}}</p>
     <ol class="places">{{range .Places}}{{if and (ge .Rank 2) (le .Rank 4)}}<li><b>{{.Rank}} 位</b> {{.Name}}</li>{{end}}{{end}}</ol>
   </section>
 {{else}}

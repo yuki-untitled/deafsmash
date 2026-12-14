@@ -3,7 +3,7 @@
 {{if eq .Phase "entry"}}
   <section class="card"><p>まだ組み合わせ前です（エントリー {{len .Entrants}} 人）。</p></section>
 {{else}}
-  {{with .Champion}}<p class="champion">🏆 優勝 {{.}}</p>{{end}}
+  {{with .Champion}}<p class="champion">{{template "icon" "trophy"}} 優勝 {{.}}</p>{{end}}
   <div class="tabs bracket-tabs" role="tablist">
     <button type="button" data-tab="W" role="tab">勝者側</button>
     <button type="button" data-tab="L" role="tab">敗者側</button>

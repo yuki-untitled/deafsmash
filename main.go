@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"log"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/yuki-untitled/deafsmash/internal/push"
 	"github.com/yuki-untitled/deafsmash/internal/store"
 	"github.com/yuki-untitled/deafsmash/internal/web"
 )
@@ -55,6 +57,13 @@ func main() {
 		log.Print("STAFF_PASSWORD が無いので、運営の画面は使えません")
 	}
 	srv := web.New(st, password, secret)
+	// 参加者のスマホへの通知。PUSH_SUBJECT は、プッシュサービス（Apple・Google など）に伝える連絡先
+	ps, err := push.Open(dataDir, env("PUSH_SUBJECT", "https://github.com/yuki-untitled/deafsmash"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv.Push = ps
+	go srv.WatchCalls(context.Background())
 	hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("deafsmash: listen=%s data=%s", addr, dataDir)
 	log.Fatal(hs.ListenAndServe())

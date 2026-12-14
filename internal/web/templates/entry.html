@@ -1,7 +1,7 @@
 {{template "head" .}}
 <section class="card narrow">
   <h1>エントリー</h1>
-  {{with .Info.Date}}<p class="mute">📅 {{.}}{{with $.Info.Place}}　📍 {{.}}{{end}}</p>{{end}}
+  {{with .Info.Date}}<p class="mute"><span class="iconline">{{template "icon" "calendar"}}{{.}}</span>{{with $.Info.Place}} <span class="iconline">{{template "icon" "pin"}}{{.}}</span>{{end}}</p>{{end}}
   {{if ne .Phase "entry"}}
     <p class="alert">大会が始まったので、エントリーは締め切りました。</p>
   {{else if not .EntryOpen}}

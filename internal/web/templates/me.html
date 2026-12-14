@@ -5,9 +5,34 @@
 <section class="alert ok">
   <p><b>エントリーしました！</b></p>
   <p>このページが<b>あなた専用のページ</b>です。この端末が覚えているので、トップやメニューの「自分のページ」から、いつでも開けます。</p>
+  {{if index .Extra "VAPID"}}<p>下の<b>「呼び出しの通知」</b>もオンにしておくと、画面を消していても呼び出しが届きます。</p>{{end}}
 </section>
 {{end}}
 <div data-live="/p/{{$me.Token}}/live">{{template "me_live" .}}</div>
+{{with index .Extra "VAPID"}}
+<section class="card notify" data-push data-key="{{.}}" data-token="{{$me.Token}}">
+  <h2>{{template "icon" "bell"}}呼び出しの通知</h2>
+  <p class="mute">試合が呼ばれたとき、画面を消していても、スマホに通知が届きます。</p>
+  <div data-push-state="loading"><p class="mute">確かめています…</p></div>
+  <div data-push-state="off" hidden><button type="button" class="btn accent big full" data-push-on>{{template "icon" "bell"}}<span>通知をオンにする</span></button></div>
+  <div data-push-state="on" hidden>
+    <p class="ok-line">{{template "icon" "bell"}}この端末に、呼び出しの通知が届きます</p>
+    <div class="form-inline"><button type="button" class="btn" data-push-test>テストの通知を送る</button><button type="button" class="btn" data-push-off>オフにする</button></div>
+  </div>
+  <div data-push-state="ios" hidden>
+    <p><b>iPhone では、このページをホーム画面に追加すると、通知を受けられます。</b></p>
+    <ol class="ios-steps">
+      <li><b>Safari</b> で、このページを開きます（Discord や LINE の中で開いているときは、Safari で開き直してください）</li>
+      <li>画面の下の {{template "icon" "share"}} <b>共有</b> を押します</li>
+      <li>{{template "icon" "plus"}} <b>ホーム画面に追加</b> を押します</li>
+      <li>ホーム画面にできた <b>{{$.Name}}</b> を開いて、ここで「通知をオンにする」を押します</li>
+    </ol>
+  </div>
+  <div data-push-state="denied" hidden><p class="bad-text">通知が「許可しない」になっています。端末の設定で、このサイト（アプリ）の通知を許可してから、このページを開き直してください。</p></div>
+  <div data-push-state="unsupported" hidden><p class="mute">このブラウザでは、通知を受けられません。Android は Chrome、iPhone は Safari で開いてください。通知が無くても、このページと会場の画面で呼び出しが分かります。</p></div>
+  <p data-push-msg class="small" role="status"></p>
+</section>
+{{end}}
 <details class="card">
   <summary>ほかの端末でも開くには</summary>
   <p>ほかのスマホでこの QR コードを読むと、同じページが開きます。<b>この QR は、ほかの人に見せないでください</b>（あなたの呼び出しが見られます）。</p>

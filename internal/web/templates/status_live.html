@@ -1,6 +1,6 @@
 {{define "status_live"}}
 <div class="page-title"><h1>試合状況</h1>{{template "phasechip" .}}</div>
-{{with .Announcement}}<div class="announce">📢 {{.}}</div>{{end}}
+{{with .Announcement}}<div class="announce">{{template "icon" "megaphone"}}<span>{{.}}</span></div>{{end}}
 {{if eq .Phase "entry"}}
   <section class="card"><p>まだ大会は始まっていません（エントリー {{len .Entrants}} 人）。</p></section>
 {{else if eq .Phase "finished"}}

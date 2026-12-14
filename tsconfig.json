@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ES2020",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmitOnError": true,
+    "removeComments": false,
+    "outDir": "internal/web/static",
+    "rootDir": "web"
+  },
+  "include": [
+    "web/app.ts"
+  ]
+}

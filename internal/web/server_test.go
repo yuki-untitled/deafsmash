@@ -58,7 +58,7 @@ func (c *client) login() {
 
 func TestPublicPages(t *testing.T) {
 	c, _ := setup(t)
-	for _, p := range []string{"/", "/entry", "/status", "/status/live", "/screen", "/screen/live", "/bracket", "/bracket/live", "/staff/login", "/static/app.js", "/qr.png?path=/entry"} {
+	for _, p := range []string{"/", "/entry", "/status", "/status/live", "/home/live", "/static/logo.svg", "/screen", "/screen/live", "/bracket", "/bracket/live", "/staff/login", "/static/app.js", "/qr.png?path=/entry"} {
 		if rec := c.do("GET", p, nil); rec.Code != 200 {
 			t.Errorf("%s: %d %s", p, rec.Code, rec.Body.String())
 		}
@@ -111,7 +111,7 @@ func TestWholeTournamentThroughScreens(t *testing.T) {
 	if st.View().Phase != store.PhaseRunning {
 		t.Fatal("始まるはず")
 	}
-	for _, p := range []string{"/staff", "/staff/live", "/staff/entrants", "/staff/setups", "/staff/settings", "/status", "/status/live", "/screen/live", "/bracket/live", myPage, myPage + "/live"} {
+	for _, p := range []string{"/staff", "/staff/live", "/staff/entrants", "/staff/setups", "/staff/settings", "/", "/home/live", "/status", "/status/live", "/screen/live", "/bracket/live", myPage, myPage + "/live"} {
 		if rec := c.do("GET", p, nil); rec.Code != 200 {
 			t.Errorf("%s: %d", p, rec.Code)
 		}

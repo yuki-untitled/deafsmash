@@ -17,6 +17,7 @@
   <h2>案内（トップに出ます）</h2>
   <form method="post" action="/staff/action" class="form">
     <input type="hidden" name="op" value="info"><input type="hidden" name="back" value="/staff/settings">
+    <label class="field"><span class="label">ひとことの紹介</span><input name="lead" value="{{.Info.Lead}}" maxlength="120" placeholder="例: 聾・難聴の学生による、スマブラのオフライン大会"><span class="hint">トップの大会名の下に出ます</span></label>
     <label class="field"><span class="label">日時</span><input name="date" value="{{.Info.Date}}" maxlength="60" placeholder="例: 2027年2月20日（土）13:00〜"></label>
     <label class="field"><span class="label">場所</span><input name="place" value="{{.Info.Place}}" maxlength="100" placeholder="例: 筑波技術大学 ○○棟"></label>
     <label class="field"><span class="label">ルール・案内</span><textarea name="rules" rows="8" maxlength="3000" placeholder="例: BO3、決勝のみ BO5。ステージは…">{{.Info.Rules}}</textarea></label>

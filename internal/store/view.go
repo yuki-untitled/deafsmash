@@ -76,6 +76,17 @@ type View struct {
 	Places    []PlaceView
 }
 
+// DoneCount は、終わった試合（不戦勝を除く）の数。トップの進み具合に使う。
+func (v View) DoneCount() int {
+	n := 0
+	for _, m := range v.Matches {
+		if m.State == StateDone {
+			n++
+		}
+	}
+	return n
+}
+
 type PlaceView struct {
 	Rank int
 	Name string

@@ -1,7 +1,7 @@
 {{define "staff_live"}}
 {{$now := .Now}}
 {{if eq .Phase "finished"}}
-<section class="card"><h2>🏆 優勝 {{.Champion}}</h2>
+<section class="card"><h2>{{template "icon" "trophy"}} 優勝 {{.Champion}}</h2>
   <ol class="podium-list">{{range .Places}}<li><span class="rank r{{.Rank}}">{{.Rank}} 位</span> {{.Name}}</li>{{end}}</ol></section>
 {{end}}
 <section class="card">

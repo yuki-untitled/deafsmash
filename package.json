@@ -1,0 +1,12 @@
+{
+  "name": "deafsmash-web",
+  "private": true,
+  "description": "deafsmash の画面の TypeScript（ビルドした JS は internal/web/static/app.js に置き、Go に埋め込む）",
+  "scripts": {
+    "build": "tsc -p . && tsc -p tsconfig.sw.json",
+    "check": "tsc -p . --noEmit && tsc -p tsconfig.sw.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,42 +1,101 @@
 {{template "head" .}}
+{{/* トップ。大会の顔なので、段階ごとに「いちばん知りたいこと」を最初に出す。
+     受付中: エントリー / 大会中: いまの呼び出しと進み具合 / 終了: 表彰台 */}}
 <section class="hero">
-  {{template "phasechip" .}}
-  <h1>{{.Name}}</h1>
-  {{with .Info.Date}}<p class="hero-line">📅 {{.}}</p>{{end}}
-  {{with .Info.Place}}<p class="hero-line">📍 {{.}}</p>{{end}}
-  <div class="hero-actions">
-    <a href="/" data-mypage hidden class="btn primary big">自分のページを開く</a>
-    {{if and (eq .Phase "entry") .EntryOpen}}<a href="/entry" class="btn primary big" data-hide-if-mypage>エントリーする</a>{{end}}
-    {{if ne .Phase "entry"}}<a href="/status" class="btn big">試合状況を見る</a>{{end}}
-    <a href="/bracket" class="btn big">トーナメント表</a>
+  <div class="hero-main">
+    {{template "phasechip" .}}
+    <h1>{{.Name}}</h1>
+    {{with .Info.Lead}}<p class="hero-lead">{{.}}</p>{{end}}
+    <div class="hero-actions">
+      <a href="/" data-mypage hidden class="btn accent big">{{template "icon" "user"}}<span>自分のページ<span class="me-name" data-me-name></span></span></a>
+      {{if and (eq .Phase "entry") .EntryOpen}}<a href="/entry" class="btn accent big" data-hide-if-mypage>{{template "icon" "pen"}}<span>エントリーする</span></a>{{end}}
+      {{if eq .Phase "running"}}<a href="/status" class="btn glass big">{{template "icon" "live"}}<span>試合状況</span></a>{{end}}
+      <a href="/bracket" class="btn glass big">{{template "icon" "bracket"}}<span>トーナメント表</span></a>
+    </div>
   </div>
+  <dl class="facts">
+    {{with .Info.Date}}<div class="fact">{{template "icon" "calendar"}}<dt>日時</dt><dd>{{.}}</dd></div>{{end}}
+    {{with .Info.Place}}<div class="fact">{{template "icon" "pin"}}<dt>場所</dt><dd>{{.}}</dd></div>{{end}}
+    <div class="fact">{{template "icon" "bracket"}}<dt>形式</dt><dd>BO{{.BestOf}}・ダブルエリミネーション</dd></div>
+    <div class="fact">{{template "icon" "users"}}<dt>参加者</dt><dd><b class="fact-num">{{len .Entrants}}</b> 人</dd></div>
+  </dl>
 </section>
 
-{{with .Announcement}}<div class="announce">📢 {{.}}</div>{{end}}
+{{with .Announcement}}<div class="announce">{{template "icon" "megaphone"}}<span>{{.}}</span></div>{{end}}
 
-{{if eq .Phase "finished"}}
-<section class="card">
-  <h2>結果</h2>
-  <ol class="podium-list">{{range .Places}}{{if le .Rank 8}}<li><span class="rank r{{.Rank}}">{{.Rank}} 位</span> {{.Name}}</li>{{end}}{{end}}</ol>
+{{if eq .Phase "running"}}
+<div data-live="/home/live">{{template "home_live" .}}</div>
+{{else if eq .Phase "finished"}}
+<section class="section">
+  <h2 class="section-title">{{template "icon" "trophy"}}結果</h2>
+  {{if ge (len .Places) 3}}
+  <div class="podium-cards">
+    {{with index .Places 1}}<div class="pcard p2"><div class="pcard-rank">2<small>位</small></div><div class="pcard-name"><span class="pname" data-name="{{.Name}}">{{.Name}}</span></div></div>{{end}}
+    {{with index .Places 0}}<div class="pcard p1">{{template "icon" "trophy"}}<div class="pcard-rank">優勝</div><div class="pcard-name"><span class="pname" data-name="{{.Name}}">{{.Name}}</span></div></div>{{end}}
+    {{with index .Places 2}}<div class="pcard p3"><div class="pcard-rank">3<small>位</small></div><div class="pcard-name"><span class="pname" data-name="{{.Name}}">{{.Name}}</span></div></div>{{end}}
+  </div>
+  {{end}}
+  <ol class="rank-list">{{range $i, $p := .Places}}{{if and (ge $i 3) (le $p.Rank 8)}}<li><span class="rank">{{$p.Rank}} 位</span><span class="pname" data-name="{{$p.Name}}">{{$p.Name}}</span></li>{{end}}{{end}}</ol>
+  {{if lt (len .Places) 3}}<ol class="rank-list">{{range .Places}}<li><span class="rank">{{.Rank}} 位</span><span class="pname" data-name="{{.Name}}">{{.Name}}</span></li>{{end}}</ol>{{end}}
+  <p><a href="/bracket" class="more">{{template "icon" "arrow"}}トーナメント表で、すべての試合を見る</a></p>
+</section>
+{{else if .Entrants}}
+<section class="section">
+  <h2 class="section-title">{{template "icon" "users"}}エントリーした人 <span class="count">{{len .Entrants}}</span></h2>
+  <ul class="name-chips">{{range .Entrants}}<li><span class="pname" data-name="{{.Name}}">{{.Name}}</span></li>{{end}}</ul>
 </section>
 {{end}}
 
+{{/* 参加のしかた: 受付中は大きく出す。大会中は畳んでおく。終わったら出さない */}}
+{{if ne .Phase "finished"}}
+<section class="section">
+  {{if eq .Phase "running"}}<details class="howto-fold"><summary class="section-title">{{template "icon" "game"}}参加のしかた</summary>{{else}}<h2 class="section-title">{{template "icon" "game"}}参加のしかた</h2>{{end}}
+  <ol class="howto">
+    <li>{{template "icon" "pen"}}<b>エントリー</b><span>会場の画面の QR コードか、このページの「エントリーする」から、名前を入れます。アカウントは要りません。</span></li>
+    <li>{{template "icon" "phone"}}<b>自分のページ</b><span>エントリーすると、自分のページが開きます。この端末が覚えるので、あとでトップからも開けます。</span></li>
+    <li>{{template "icon" "screen"}}<b>呼び出し</b><span>試合が呼ばれると、自分のページと会場の画面に<b>台の番号</b>が大きく出ます。通知をオンにすると、画面を消していてもスマホに届きます。</span></li>
+    <li>{{template "icon" "card"}}<b>対戦カード</b><span>台で運営からカードを受け取り、2 人で確かめながらキャラ・ステージ・勝ち負けを書いて、運営に返します。</span></li>
+  </ol>
+  <p class="note">声での呼び出しはしません。連絡は、すべて文字で行います。</p>
+  {{if eq .Phase "running"}}</details>{{end}}
+</section>
+{{end}}
+
+{{if or .Info.Rules .Info.Contact}}
 <div class="grid2">
   {{with .Info.Rules}}
   <section class="card">
-    <h2>ルール・案内</h2>
+    <h2>{{template "icon" "card"}}ルール・案内</h2>
     <div class="prewrap">{{.}}</div>
   </section>
   {{end}}
+  {{with .Info.Contact}}
   <section class="card">
-    <h2>参加のしかた</h2>
-    <ol class="steps">
-      <li>会場の画面の QR コードを読むか、このページの「エントリーする」から、名前を入れます。</li>
-      <li>エントリーすると、<b>自分のページ</b>が開きます。この端末が覚えるので、あとでトップからも開けます。</li>
-      <li>自分の試合が呼ばれると、自分のページと会場の画面に<b>台の番号</b>が大きく出ます（スマホも振動します）。</li>
-      <li>台に行くと、運営から<b>対戦カード</b>を受け取ります。2 人で確かめながら、キャラ・ステージ・勝敗を書いて、運営に返してください。</li>
-    </ol>
-    <p class="mute">声での呼び出しはしません。連絡はすべて文字で行います。</p>
+    <h2>{{template "icon" "chat"}}連絡・質問</h2>
+    <p class="prewrap">{{.}}</p>
   </section>
+  {{end}}
 </div>
+{{end}}
 {{template "foot" .}}
+
+{{/* 大会中のトップの「いま」。変わるたびに取り直す */}}
+{{define "home_live"}}
+{{$total := len .Matches}}{{$done := .DoneCount}}
+<section class="section now">
+  <div class="now-head">
+    <h2 class="section-title">{{template "icon" "live"}}いま</h2>
+    <div class="progress" role="img" aria-label="{{$total}} 試合のうち {{$done}} 試合が終わりました">
+      <div class="progress-bar"><span style="width: {{pct $done $total}}%"></span></div>
+      <span class="progress-text"><b>{{$done}}</b> / {{$total}} 試合</span>
+    </div>
+  </div>
+  {{if .Called}}
+  <div class="cards">{{range .Called}}{{template "matchcard" (mc . $.Now)}}{{end}}</div>
+  {{else}}
+  <p class="mute">いま呼び出し中の試合はありません。</p>
+  {{end}}
+  {{with .Queue}}<p class="mute small">次に呼ぶ試合: {{range $i, $m := .}}{{if lt $i 3}}{{if $i}}、{{end}}#{{$m.Number}}{{end}}{{end}}{{if gt (len .) 3}} ほか{{end}}</p>{{end}}
+  <p><a href="/status" class="more">{{template "icon" "arrow"}}試合状況を、くわしく見る</a></p>
+</section>
+{{end}}

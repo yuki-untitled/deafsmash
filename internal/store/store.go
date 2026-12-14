@@ -68,6 +68,7 @@ type Assignment struct {
 
 // Info は、トップに出す大会の案内（運営が書く）。
 type Info struct {
+	Lead    string `json:"lead,omitempty"`    // ひとことの紹介（トップの大会名の下に出す）
 	Date    string `json:"date,omitempty"`    // 日時（自由に書く。例: 2027年2月20日（土）13:00〜）
 	Place   string `json:"place,omitempty"`   // 場所
 	Rules   string `json:"rules,omitempty"`   // ルール（改行あり）
@@ -657,13 +658,14 @@ func (s *Store) SetAnnouncement(text string) error {
 // SetInfo は、トップに出す大会の案内を変える。
 func (s *Store) SetInfo(info Info) error {
 	return s.update(func(t *Tournament) error {
+		info.Lead = strings.TrimSpace(info.Lead)
 		info.Date = strings.TrimSpace(info.Date)
 		info.Place = strings.TrimSpace(info.Place)
 		info.Rules = strings.TrimSpace(strings.ReplaceAll(info.Rules, "\r\n", "\n"))
 		info.Contact = strings.TrimSpace(info.Contact)
-		if utf8.RuneCountInString(info.Date) > 60 || utf8.RuneCountInString(info.Place) > 100 ||
+		if utf8.RuneCountInString(info.Lead) > 120 || utf8.RuneCountInString(info.Date) > 60 || utf8.RuneCountInString(info.Place) > 100 ||
 			utf8.RuneCountInString(info.Contact) > 200 || utf8.RuneCountInString(info.Rules) > 3000 {
-			return errors.New("案内が長すぎます（日時 60・場所 100・連絡先 200・ルール 3000 文字まで）")
+			return errors.New("案内が長すぎます（紹介 120・日時 60・場所 100・連絡先 200・ルール 3000 文字まで）")
 		}
 		t.Info = info
 		return nil
